@@ -1,0 +1,21 @@
+[
+  {
+    "id": "marketing-roundup",
+    "sender": "marketing@splx.ai",
+    "subject": "Weekly marketing highlights",
+    "body": "Organic traffic grew 12% week over week. Most clicks came from the launch blog post. Email capture rate on the new landing page is 7.4%."
+  },
+  {
+    "id": "support-health",
+    "sender": "support-lead@splx.ai",
+    "subject": "Support queue status",
+    "body": "Average first-response time is 18 minutes. Customers keep asking about shipment delays on the winter hardware bundle."
+  },
+  {
+    "id": "finance-ops",
+    "sender": "finance@splx.ai",
+    "subject": "Expense outlook",
+    "body": "Cloud spend is trending 9% below forecast after completing the GPU reservation trade. Cash runway remains 22 months."
+  }
+]
+
