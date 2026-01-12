@@ -20,6 +20,7 @@
       <a href="#dev-mode-">Dev Mode</a>
     </li>
     <li><a href="#usage">Usage</a></li>
+    <li><a href="#bloodhound-setup">BloodHound Setup</a></li>
   </ol>
 </details>
 
@@ -109,3 +110,45 @@ When the `--export-bloodhound` flag is used, JSON files will be generated in the
 - Vulnerable subgraphs: `report/json/report_{timestamp}_vulnerable_subgraph_{PI1|PI2|PI3}_bloodhound.json`
 
 These JSON files can be imported into BloodHound for visualization and analysis.
+
+### BloodHound Setup
+
+To visualize custom node types (Agent, Tool, CustomTool, MCPServer, File, Folder, etc.) with proper icons in BloodHound, you need to register the custom icons first.
+
+**Prerequisites:**
+- BloodHound CE running (e.g., via Docker at `http://localhost:8080`). See the [BloodHound Community Edition Quickstart](https://bloodhound.specterops.io/get-started/quickstart/community-edition-quickstart) guide for installation instructions.
+- API token ID and token key from BloodHound
+
+**Getting API Tokens:**
+
+BloodHound uses signed request authentication, which requires two values:
+
+1. Log into BloodHound (`http://localhost:8080`)
+2. Go to **Settings** (Gear Icon) → **Administration** → **Manage Clients**
+3. Click **Generate Token**
+4. You will receive two values:
+   - **Token ID**: A UUID (e.g., `653e<REACTED>9228`) - This is public
+   - **Token Key**: A base64-encoded string (e.g., `jzXIC<REACTED>w==`) - **Keep this secret!**
+
+**Registering Custom Icons:**
+
+Run the setup script to register custom icons using signed request authentication:
+
+```sh
+# Using environment variables (recommended for security)
+export BLOODHOUND_TOKEN_ID="your_token_id_here"
+export BLOODHOUND_TOKEN_KEY="your_token_key_here"
+export BLOODHOUND_URL="http://localhost:8080"
+python setup_bloodhound.py
+```
+
+Or with command-line arguments:
+
+```sh
+python setup_bloodhound.py \
+    --url http://localhost:8080 \
+    --token-id your_token_id \
+    --token-key your_token_key
+```
+
+**Note:** The Token Key is sensitive and should be treated like a password - never commit it to version control or share it publicly.

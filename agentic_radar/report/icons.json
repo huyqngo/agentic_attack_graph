@@ -1,0 +1,27 @@
+{
+  "Agent": {
+    "icon": { "type": "font-awesome", "name": "robot", "color": "#4A90E2" }
+  },
+  "Tool": {
+    "icon": { "type": "font-awesome", "name": "wrench", "color": "#7B68EE" }
+  },
+  "CustomTool": {
+    "icon": { "type": "font-awesome", "name": "toolbox", "color": "#9370DB" }
+  },
+  "MCPServer": {
+    "icon": { "type": "font-awesome", "name": "server", "color": "#32CD32" }
+  },
+  "File": {
+    "icon": { "type": "font-awesome", "name": "file", "color": "#FFD700" }
+  },
+  "Folder": {
+    "icon": { "type": "font-awesome", "name": "folder", "color": "#FFA500" }
+  },
+  "Basic": {
+    "icon": { "type": "font-awesome", "name": "circle", "color": "#808080" }
+  },
+  "Base": {
+    "icon": { "type": "font-awesome", "name": "circle-dot", "color": "#C0C0C0" }
+  }
+}
+
