@@ -66,7 +66,7 @@ python -m agentic_radar.cli scan crewai -i /path/to/your/project
 python -m agentic_radar.cli scan crewai -i /Users/huyngo/Desktop/Research/echo_leak
 ```
 
-**Note:** Generated reports will be saved to the `report/` folder (which is excluded from Git via `.gitignore`).
+**Note:** Generated reports will be saved to the `report/html/` folder for HTML reports and `report/json/` folder for JSON exports (both are excluded from Git via `.gitignore`).
 
 ## Usage
 
@@ -85,7 +85,27 @@ python -m agentic_radar.cli scan [FRAMEWORK] -i [INPUT_DIRECTORY] -o [OUTPUT_FIL
 
 **Example:**
 ```sh
-python -m agentic_radar.cli scan crewai -i /Users/huyngo/Desktop/Research/echo_leak -o report/report.html
+python -m agentic_radar.cli scan crewai -i /Users/huyngo/Desktop/Research/echo_leak -o report/html/report.html
 ```
 
 The generated report will include attack graphs specifically focused on Indirect Prompt Injection vulnerabilities.
+
+### Export to BloodHound Open Graph Format
+
+You can export graphs to BloodHound Open Graph JSON format for visualization in BloodHound:
+
+```sh
+python -m agentic_radar.cli scan [FRAMEWORK] -i [INPUT_DIRECTORY] -o [OUTPUT_FILE] --export-bloodhound
+```
+
+**Example:**
+```sh
+python -m agentic_radar.cli scan crewai -i /Users/huyngo/Desktop/Research/echo_leak -o report/html/report.html --export-bloodhound
+```
+
+When the `--export-bloodhound` flag is used, JSON files will be generated in the `report/json/` directory:
+- Workflow graph: `report/json/report_{timestamp}_workflow_bloodhound.json`
+- Layer attack graphs: `report/json/report_{timestamp}_layer_attack_graph_{PI1|PI2|PI3}_bloodhound.json`
+- Vulnerable subgraphs: `report/json/report_{timestamp}_vulnerable_subgraph_{PI1|PI2|PI3}_bloodhound.json`
+
+These JSON files can be imported into BloodHound for visualization and analysis.
