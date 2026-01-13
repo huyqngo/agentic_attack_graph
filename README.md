@@ -28,6 +28,8 @@
 
 **Agentic Attack Graph** extends [agentic-radar](https://github.com/splx-ai/agentic-radar) by mapping out the attack graph for **Indirect Prompt Injection**. This project provides enhanced security analysis capabilities specifically focused on identifying and visualizing indirect prompt injection vulnerabilities in agentic workflows.
 
+**An example attack graph for CrewAI MAS vulnerable with [Echoleak-like](https://nvd.nist.gov/vuln/detail/cve-2025-32711) attack:**
+
 ![Example Attack Graph](docs/opengraph.png)
 
 ## Dev Mode 🛠️
