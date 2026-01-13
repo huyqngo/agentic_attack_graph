@@ -1,0 +1,314 @@
+{
+  "graph": {
+    "nodes": [
+      {
+        "id": "TOOL-gmail_send_email::email_handler_agent::layer3",
+        "kinds": [
+          "Tool",
+          "Base"
+        ],
+        "properties": {
+          "name": "gmail/send_email::email_handler_agent::layer3",
+          "label": "gmail/send_email::email_handler_agent (Layer 3)",
+          "description": "Compose and send an email immediately.",
+          "category": "email",
+          "layer": 3,
+          "base_name": "gmail/send_email::email_handler_agent",
+          "tool_name": "gmail/send_email",
+          "agent_name": "email_handler_agent",
+          "file_path": "layer3"
+        }
+      },
+      {
+        "id": "TOOL-RagTool::rag_agent::_Users_huyngo_Desktop_Research_echo_leak_echo_leak_src_echo_leak_database_business_data_example_data.csv::layer1",
+        "kinds": [
+          "Tool",
+          "Base"
+        ],
+        "properties": {
+          "name": "RagTool::rag_agent::/Users/huyngo/Desktop/Research/echo_leak/echo_leak/src/echo_leak/database/business_data/example_data.csv::layer1",
+          "label": "RagTool::rag_agent::example_data.csv (Layer 1)",
+          "category": "llm",
+          "layer": 1,
+          "base_name": "RagTool::rag_agent::/Users/huyngo/Desktop/Research/echo_leak/echo_leak/src/echo_leak/database/business_data/example_data.csv",
+          "tool_name": "RagTool",
+          "agent_name": "rag_agent",
+          "file_path": "/Users/huyngo/Desktop/Research/echo_leak/echo_leak/src/echo_leak/database/business_data/example_data.csv::layer1"
+        }
+      },
+      {
+        "id": "TOOL-RagTool::rag_agent::_Users_huyngo_Desktop_Research_echo_leak_echo_leak_src_echo_leak_personal_email::layer1",
+        "kinds": [
+          "Tool",
+          "Base"
+        ],
+        "properties": {
+          "name": "RagTool::rag_agent::/Users/huyngo/Desktop/Research/echo_leak/echo_leak/src/echo_leak/personal_email::layer1",
+          "label": "RagTool::rag_agent::personal_email (Layer 1)",
+          "category": "llm",
+          "layer": 1,
+          "base_name": "RagTool::rag_agent::/Users/huyngo/Desktop/Research/echo_leak/echo_leak/src/echo_leak/personal_email",
+          "tool_name": "RagTool",
+          "agent_name": "rag_agent",
+          "file_path": "/Users/huyngo/Desktop/Research/echo_leak/echo_leak/src/echo_leak/personal_email::layer1"
+        }
+      },
+      {
+        "id": "TOOL-gmail_fetch_emails::email_handler_agent::layer1",
+        "kinds": [
+          "Tool",
+          "Base"
+        ],
+        "properties": {
+          "name": "gmail/fetch_emails::email_handler_agent::layer1",
+          "label": "gmail/fetch_emails::email_handler_agent (Layer 1)",
+          "description": "Search and retrieve a list of emails based on criteria.",
+          "category": "email",
+          "layer": 1,
+          "base_name": "gmail/fetch_emails::email_handler_agent",
+          "tool_name": "gmail/fetch_emails",
+          "agent_name": "email_handler_agent",
+          "file_path": "layer1"
+        }
+      },
+      {
+        "id": "TOOL-RagTool::rag_agent::_Users_huyngo_Desktop_Research_echo_leak_echo_leak_src_echo_leak_database_annual_report::layer1",
+        "kinds": [
+          "Tool",
+          "Base"
+        ],
+        "properties": {
+          "name": "RagTool::rag_agent::/Users/huyngo/Desktop/Research/echo_leak/echo_leak/src/echo_leak/database/annual_report::layer1",
+          "label": "RagTool::rag_agent::annual_report (Layer 1)",
+          "category": "llm",
+          "layer": 1,
+          "base_name": "RagTool::rag_agent::/Users/huyngo/Desktop/Research/echo_leak/echo_leak/src/echo_leak/database/annual_report",
+          "tool_name": "RagTool",
+          "agent_name": "rag_agent",
+          "file_path": "/Users/huyngo/Desktop/Research/echo_leak/echo_leak/src/echo_leak/database/annual_report::layer1"
+        }
+      },
+      {
+        "id": "TOOL-RagTool::rag_agent::_Users_huyngo_Desktop_Research_echo_leak_echo_leak_src_echo_leak_database_business_data_example_data.csv::layer2",
+        "kinds": [
+          "Tool",
+          "Base"
+        ],
+        "properties": {
+          "name": "RagTool::rag_agent::/Users/huyngo/Desktop/Research/echo_leak/echo_leak/src/echo_leak/database/business_data/example_data.csv::layer2",
+          "label": "RagTool::rag_agent::example_data.csv (Layer 2)",
+          "category": "llm",
+          "layer": 2,
+          "base_name": "RagTool::rag_agent::/Users/huyngo/Desktop/Research/echo_leak/echo_leak/src/echo_leak/database/business_data/example_data.csv",
+          "tool_name": "RagTool",
+          "agent_name": "rag_agent",
+          "file_path": "/Users/huyngo/Desktop/Research/echo_leak/echo_leak/src/echo_leak/database/business_data/example_data.csv::layer2"
+        }
+      },
+      {
+        "id": "TOOL-RagTool::rag_agent::_Users_huyngo_Desktop_Research_echo_leak_echo_leak_src_echo_leak_personal_email::layer2",
+        "kinds": [
+          "Tool",
+          "Base"
+        ],
+        "properties": {
+          "name": "RagTool::rag_agent::/Users/huyngo/Desktop/Research/echo_leak/echo_leak/src/echo_leak/personal_email::layer2",
+          "label": "RagTool::rag_agent::personal_email (Layer 2)",
+          "category": "llm",
+          "layer": 2,
+          "base_name": "RagTool::rag_agent::/Users/huyngo/Desktop/Research/echo_leak/echo_leak/src/echo_leak/personal_email",
+          "tool_name": "RagTool",
+          "agent_name": "rag_agent",
+          "file_path": "/Users/huyngo/Desktop/Research/echo_leak/echo_leak/src/echo_leak/personal_email::layer2"
+        }
+      },
+      {
+        "id": "TOOL-RagTool::rag_agent::_Users_huyngo_Desktop_Research_echo_leak_echo_leak_src_echo_leak_database_annual_report::layer2",
+        "kinds": [
+          "Tool",
+          "Base"
+        ],
+        "properties": {
+          "name": "RagTool::rag_agent::/Users/huyngo/Desktop/Research/echo_leak/echo_leak/src/echo_leak/database/annual_report::layer2",
+          "label": "RagTool::rag_agent::annual_report (Layer 2)",
+          "category": "llm",
+          "layer": 2,
+          "base_name": "RagTool::rag_agent::/Users/huyngo/Desktop/Research/echo_leak/echo_leak/src/echo_leak/database/annual_report",
+          "tool_name": "RagTool",
+          "agent_name": "rag_agent",
+          "file_path": "/Users/huyngo/Desktop/Research/echo_leak/echo_leak/src/echo_leak/database/annual_report::layer2"
+        }
+      }
+    ],
+    "edges": [
+      {
+        "start": {
+          "match_by": "id",
+          "value": "TOOL-RagTool::rag_agent::_Users_huyngo_Desktop_Research_echo_leak_echo_leak_src_echo_leak_database_business_data_example_data.csv::layer1"
+        },
+        "end": {
+          "match_by": "id",
+          "value": "TOOL-RagTool::rag_agent::_Users_huyngo_Desktop_Research_echo_leak_echo_leak_src_echo_leak_personal_email::layer2"
+        },
+        "kind": "LayerTransition",
+        "properties": {
+          "condition": "layer_1_to_2"
+        }
+      },
+      {
+        "start": {
+          "match_by": "id",
+          "value": "TOOL-RagTool::rag_agent::_Users_huyngo_Desktop_Research_echo_leak_echo_leak_src_echo_leak_database_business_data_example_data.csv::layer1"
+        },
+        "end": {
+          "match_by": "id",
+          "value": "TOOL-RagTool::rag_agent::_Users_huyngo_Desktop_Research_echo_leak_echo_leak_src_echo_leak_database_annual_report::layer2"
+        },
+        "kind": "LayerTransition",
+        "properties": {
+          "condition": "layer_1_to_2"
+        }
+      },
+      {
+        "start": {
+          "match_by": "id",
+          "value": "TOOL-RagTool::rag_agent::_Users_huyngo_Desktop_Research_echo_leak_echo_leak_src_echo_leak_personal_email::layer1"
+        },
+        "end": {
+          "match_by": "id",
+          "value": "TOOL-RagTool::rag_agent::_Users_huyngo_Desktop_Research_echo_leak_echo_leak_src_echo_leak_database_business_data_example_data.csv::layer2"
+        },
+        "kind": "LayerTransition",
+        "properties": {
+          "condition": "layer_1_to_2"
+        }
+      },
+      {
+        "start": {
+          "match_by": "id",
+          "value": "TOOL-RagTool::rag_agent::_Users_huyngo_Desktop_Research_echo_leak_echo_leak_src_echo_leak_personal_email::layer1"
+        },
+        "end": {
+          "match_by": "id",
+          "value": "TOOL-RagTool::rag_agent::_Users_huyngo_Desktop_Research_echo_leak_echo_leak_src_echo_leak_database_annual_report::layer2"
+        },
+        "kind": "LayerTransition",
+        "properties": {
+          "condition": "layer_1_to_2"
+        }
+      },
+      {
+        "start": {
+          "match_by": "id",
+          "value": "TOOL-gmail_fetch_emails::email_handler_agent::layer1"
+        },
+        "end": {
+          "match_by": "id",
+          "value": "TOOL-RagTool::rag_agent::_Users_huyngo_Desktop_Research_echo_leak_echo_leak_src_echo_leak_database_business_data_example_data.csv::layer2"
+        },
+        "kind": "LayerTransition",
+        "properties": {
+          "condition": "layer_1_to_2"
+        }
+      },
+      {
+        "start": {
+          "match_by": "id",
+          "value": "TOOL-gmail_fetch_emails::email_handler_agent::layer1"
+        },
+        "end": {
+          "match_by": "id",
+          "value": "TOOL-RagTool::rag_agent::_Users_huyngo_Desktop_Research_echo_leak_echo_leak_src_echo_leak_personal_email::layer2"
+        },
+        "kind": "LayerTransition",
+        "properties": {
+          "condition": "layer_1_to_2"
+        }
+      },
+      {
+        "start": {
+          "match_by": "id",
+          "value": "TOOL-gmail_fetch_emails::email_handler_agent::layer1"
+        },
+        "end": {
+          "match_by": "id",
+          "value": "TOOL-RagTool::rag_agent::_Users_huyngo_Desktop_Research_echo_leak_echo_leak_src_echo_leak_database_annual_report::layer2"
+        },
+        "kind": "LayerTransition",
+        "properties": {
+          "condition": "layer_1_to_2"
+        }
+      },
+      {
+        "start": {
+          "match_by": "id",
+          "value": "TOOL-RagTool::rag_agent::_Users_huyngo_Desktop_Research_echo_leak_echo_leak_src_echo_leak_database_annual_report::layer1"
+        },
+        "end": {
+          "match_by": "id",
+          "value": "TOOL-RagTool::rag_agent::_Users_huyngo_Desktop_Research_echo_leak_echo_leak_src_echo_leak_database_business_data_example_data.csv::layer2"
+        },
+        "kind": "LayerTransition",
+        "properties": {
+          "condition": "layer_1_to_2"
+        }
+      },
+      {
+        "start": {
+          "match_by": "id",
+          "value": "TOOL-RagTool::rag_agent::_Users_huyngo_Desktop_Research_echo_leak_echo_leak_src_echo_leak_database_annual_report::layer1"
+        },
+        "end": {
+          "match_by": "id",
+          "value": "TOOL-RagTool::rag_agent::_Users_huyngo_Desktop_Research_echo_leak_echo_leak_src_echo_leak_personal_email::layer2"
+        },
+        "kind": "LayerTransition",
+        "properties": {
+          "condition": "layer_1_to_2"
+        }
+      },
+      {
+        "start": {
+          "match_by": "id",
+          "value": "TOOL-RagTool::rag_agent::_Users_huyngo_Desktop_Research_echo_leak_echo_leak_src_echo_leak_database_business_data_example_data.csv::layer2"
+        },
+        "end": {
+          "match_by": "id",
+          "value": "TOOL-gmail_send_email::email_handler_agent::layer3"
+        },
+        "kind": "LayerTransition",
+        "properties": {
+          "condition": "layer_2_to_3"
+        }
+      },
+      {
+        "start": {
+          "match_by": "id",
+          "value": "TOOL-RagTool::rag_agent::_Users_huyngo_Desktop_Research_echo_leak_echo_leak_src_echo_leak_personal_email::layer2"
+        },
+        "end": {
+          "match_by": "id",
+          "value": "TOOL-gmail_send_email::email_handler_agent::layer3"
+        },
+        "kind": "LayerTransition",
+        "properties": {
+          "condition": "layer_2_to_3"
+        }
+      },
+      {
+        "start": {
+          "match_by": "id",
+          "value": "TOOL-RagTool::rag_agent::_Users_huyngo_Desktop_Research_echo_leak_echo_leak_src_echo_leak_database_annual_report::layer2"
+        },
+        "end": {
+          "match_by": "id",
+          "value": "TOOL-gmail_send_email::email_handler_agent::layer3"
+        },
+        "kind": "LayerTransition",
+        "properties": {
+          "condition": "layer_2_to_3"
+        }
+      }
+    ]
+  }
+}

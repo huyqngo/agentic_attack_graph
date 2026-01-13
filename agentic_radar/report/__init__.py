@@ -4,7 +4,7 @@ from .graph import (
     NodeDefinition,
 )
 from .report import generate
-from .bloodhound import convert_to_bloodhound, export_bloodhound_json
+from .bloodhound import convert_to_bloodhound, deconstruct_pi1_layer_graph, export_bloodhound_json
 
 __all__ = [
     "EdgeDefinition",
@@ -12,5 +12,6 @@ __all__ = [
     "NodeDefinition",
     "generate",
     "convert_to_bloodhound",
+    "deconstruct_pi1_layer_graph",
     "export_bloodhound_json",
 ]

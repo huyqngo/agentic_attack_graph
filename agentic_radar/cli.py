@@ -31,6 +31,7 @@ from agentic_radar.report import (
     NodeDefinition,
     generate,
     export_bloodhound_json,
+    deconstruct_pi1_layer_graph,
 )
 from agentic_radar.test import Test, load_tests
 from agentic_radar.utils import sanitize_graph
@@ -261,6 +262,28 @@ def analyze_and_generate_report(
                     filename = os.path.basename(layer_output_file)
                     layer_output_file = os.path.join("report/html", filename)
                 
+                # For PI1: Generate original graph (before deconstruction) to html2/json2
+                if attack_type.value == "PI1":
+                    # Generate original graph filename for html2
+                    original_layer_output_file = layer_output_file.replace("report/html", "report/html2")
+                    os.makedirs(os.path.dirname(original_layer_output_file), exist_ok=True)
+                    
+                    print(f"Generating {attack_type.value} original layer attack graph report...")
+                    generate(layer_graph_def, original_layer_output_file, is_attack_graph=True)
+                    print(f"✓ {attack_type.value} original layer attack graph report: {original_layer_output_file}")
+                    
+                    # Export original to BloodHound format if requested
+                    if export_bloodhound:
+                        # Generate JSON filename in report/json2/
+                        base_name = os.path.basename(original_layer_output_file).replace(".html", "_bloodhound.json")
+                        original_layer_bloodhound_file = os.path.join("report/json2", base_name)
+                        os.makedirs(os.path.dirname(original_layer_bloodhound_file), exist_ok=True)
+                        export_bloodhound_json(layer_graph_def, original_layer_bloodhound_file)
+                
+                # Deconstruct PI1 layer graph (PI1 only)
+                if attack_type.value == "PI1":
+                    layer_graph_def = deconstruct_pi1_layer_graph(layer_graph_def)
+                
                 # Generate vulnerable subgraph report filename
                 vulnerable_output_file = output_file.replace(
                     ".html", f"_vulnerable_subgraph_{attack_type.value}.html"
@@ -275,6 +298,7 @@ def analyze_and_generate_report(
                     filename = os.path.basename(vulnerable_output_file)
                     vulnerable_output_file = os.path.join("report/html", filename)
                 
+                # Generate split/deconstructed layer attack graph report (for PI1 this is deconstructed, for others it's original)
                 print(f"Generating {attack_type.value} layer attack graph report...")
                 generate(layer_graph_def, layer_output_file, is_attack_graph=True)
                 print(f"✓ {attack_type.value} layer attack graph report: {layer_output_file}")

@@ -6,14 +6,13 @@ Open Graph JSON format for visualization.
 
 import json
 import re
-from collections import defaultdict
 from typing import Any, Dict, List, Optional, Set
 
-from agentic_radar.graph import (
+from agentic_radar.graph import NodeType
+from agentic_radar.report.graph.parse import (
     EdgeDefinition,
     GraphDefinition,
     NodeDefinition,
-    NodeType,
 )
 
 
@@ -105,13 +104,24 @@ def _convert_node(node: NodeDefinition) -> dict:
             base_name = node.name.rsplit("::layer", 1)[0]
             properties["base_name"] = base_name
     
+    # Handle stage-scoped nodes (from PI1 deconstruction): extract stage from node name suffix
+    # Format: Tool::agent_ENTRY, file_path_DATABASE, etc.
+    stage_match = re.search(r"_(ENTRY|DATABASE|EXFILTRATE|CODE_EXECUTE|FILE_WRITE)$", node.name)
+    if stage_match:
+        stage = stage_match.group(1)
+        properties["Stage"] = stage
+    
     # Handle fine-grained nodes with file associations (format: Tool::agent::file)
-    parts = node.name.split("::")
+    # For stage-scoped nodes, need to extract before the stage suffix
+    base_name_for_parsing = node.name
+    if stage_match:
+        base_name_for_parsing = node.name.rsplit(f"_{stage_match.group(1)}", 1)[0]
+    
+    parts = base_name_for_parsing.split("::")
     if len(parts) >= 3 and node.node_type in (NodeType.TOOL, NodeType.CUSTOM_TOOL):
         properties["tool_name"] = parts[0]
         properties["agent_name"] = parts[1]
-        if len(parts) >= 3:
-            properties["file_path"] = "::".join(parts[2:])  # Handle paths with ::
+        properties["file_path"] = "::".join(parts[2:])  # Handle paths with ::
     
     return {
         "id": node_id,
@@ -265,6 +275,14 @@ def _map_edge_condition_to_kind(
     Returns:
         Edge kind string
     """
+    # Handle new deconstruction edge types
+    if condition == "CanPoison":
+        return "CanPoison"
+    if condition == "CanAccess":
+        return "CanAccess"
+    if condition == "CanSendMSG":
+        return "CanSendMSG"
+    
     # Handle layer transitions
     if condition and condition.startswith("layer_"):
         return "LayerTransition"
@@ -312,6 +330,319 @@ def _map_edge_condition_to_kind(
     
     # Default edge kind
     return "ConnectedTo"
+
+
+def _get_pi1_stage_from_layer(layer: int) -> Optional[str]:
+    """Get PI1 vulnerability stage name from layer number.
+    
+    Args:
+        layer: Layer number (1, 2, or 3)
+    
+    Returns:
+        Stage name (ENTRY, DATABASE, EXFILTRATE) or None
+    """
+    mapping = {
+        1: "ENTRY",
+        2: "DATABASE",
+        3: "EXFILTRATE",
+    }
+    return mapping.get(layer)
+
+
+def deconstruct_pi1_layer_graph(graph: GraphDefinition) -> GraphDefinition:
+    """Deconstruct PI1 layer attack graph by splitting fine-grained nodes and updating edges.
+    
+    This function:
+    1. Creates stage-scoped nodes (appends _ENTRY, _DATABASE, _EXFILTRATE to node names)
+    2. Deconstructs tool::agent::file::layerN nodes into separate tool and file/folder nodes
+    3. Adds layer-specific deconstruction edges (CanPoison for Layer 1, CanAccess for Layer 2)
+    4. Updates inter-layer edges with strict rules (CanSendMSG for Tool(ENTRY)->Tool(DATABASE) and File(DATABASE)->Tool(EXFILTRATE))
+    
+    Args:
+        graph: GraphDefinition for a PI1 layer attack graph
+    
+    Returns:
+        New GraphDefinition with deconstructed nodes and updated edges
+    """
+    new_nodes: List[NodeDefinition] = []
+    new_edges: List[EdgeDefinition] = []
+    
+    # Mapping from original node name to new stage-scoped node names
+    # For deconstructed nodes: original -> [tool_node_name, file_node_name]
+    # For non-deconstructed nodes: original -> [stage_scoped_name]
+    node_name_mapping: Dict[str, List[str]] = {}
+    
+    # Track created nodes to avoid duplicates (keyed by stage-scoped name)
+    seen_nodes: Dict[str, NodeDefinition] = {}
+    # Track file/folder nodes separately for easier lookup
+    file_nodes: Set[str] = set()
+    
+    # Build lookup for original nodes to get layer info
+    original_node_lookup: Dict[str, NodeDefinition] = {node.name: node for node in graph.nodes}
+    
+    # Process each node
+    for node in graph.nodes:
+        # Check if node has layer suffix
+        if "::layer" in node.name:
+            layer_match = re.search(r"::layer(\d+)$", node.name)
+            if layer_match:
+                layer_num = int(layer_match.group(1))
+                
+                # Get PI1 stage for this layer
+                stage = _get_pi1_stage_from_layer(layer_num)
+                if not stage:
+                    # Not a valid PI1 layer, keep as-is
+                    new_nodes.append(node)
+                    node_name_mapping[node.name] = [node.name]
+                    continue
+                
+                # Remove layer suffix to get base name
+                base_name = node.name.rsplit("::layer", 1)[0]
+                
+                # Check if this is a tool::agent::file_path format node
+                parts = base_name.split("::")
+                
+                if len(parts) >= 3 and node.node_type in (NodeType.TOOL, NodeType.CUSTOM_TOOL):
+                    # This is a fine-grained node: Tool::agent::file_path
+                    tool_name = parts[0]
+                    agent_name = parts[1]
+                    file_path = "::".join(parts[2:])  # Handle paths with ::
+                    
+                    # Determine if file_path is a file or folder
+                    is_file = bool(re.search(r'\.[a-zA-Z0-9]+$', file_path))
+                    file_node_type = NodeType.FILE if is_file else NodeType.FOLDER
+                    
+                    # Create stage-scoped tool node name
+                    tool_node_name = f"{tool_name}::{agent_name}_{stage}"
+                    
+                    # Create tool node if not already created
+                    if tool_node_name not in seen_nodes:
+                        tool_node = NodeDefinition(
+                            node_type=node.node_type,
+                            name=tool_node_name,
+                            description=node.description,
+                            label=tool_node_name,
+                            category=node.category,
+                            vulnerabilities=node.vulnerabilities,
+                        )
+                        seen_nodes[tool_node_name] = tool_node
+                        new_nodes.append(tool_node)
+                    
+                    # Create stage-scoped file node name
+                    file_node_name = f"{file_path}_{stage}"
+                    
+                    # Create file node if not already created
+                    if file_node_name not in seen_nodes:
+                        file_node = NodeDefinition(
+                            node_type=file_node_type,
+                            name=file_node_name,
+                            description=file_path,
+                            label=file_node_name,
+                            category=None,
+                            vulnerabilities=[],
+                        )
+                        seen_nodes[file_node_name] = file_node
+                        file_nodes.add(file_node_name)
+                        new_nodes.append(file_node)
+                    
+                    # Create deconstruction edge based on layer
+                    if layer_num == 1:
+                        # Layer 1: file/folder -> tool (CanPoison)
+                        edge = EdgeDefinition(
+                            start=file_node_name,
+                            end=tool_node_name,
+                            condition="CanPoison",
+                        )
+                        new_edges.append(edge)
+                    elif layer_num == 2:
+                        # Layer 2: tool -> file/folder (CanAccess)
+                        edge = EdgeDefinition(
+                            start=tool_node_name,
+                            end=file_node_name,
+                            condition="CanAccess",
+                        )
+                        new_edges.append(edge)
+                    
+                    # Map original node to both new nodes
+                    node_name_mapping[node.name] = [tool_node_name, file_node_name]
+                else:
+                    # Node doesn't have file association, create stage-scoped node
+                    stage_scoped_name = f"{base_name}_{stage}"
+                    
+                    if stage_scoped_name not in seen_nodes:
+                        new_node = NodeDefinition(
+                            node_type=node.node_type,
+                            name=stage_scoped_name,
+                            description=node.description,
+                            label=stage_scoped_name,
+                            category=node.category,
+                            vulnerabilities=node.vulnerabilities,
+                        )
+                        seen_nodes[stage_scoped_name] = new_node
+                        new_nodes.append(new_node)
+                    
+                    node_name_mapping[node.name] = [stage_scoped_name]
+            else:
+                # Node has ::layer but couldn't parse, keep as-is
+                new_nodes.append(node)
+                node_name_mapping[node.name] = [node.name]
+        else:
+            # Node doesn't have layer suffix, keep as-is
+            new_nodes.append(node)
+            node_name_mapping[node.name] = [node.name]
+    
+    # Process edges
+    for edge in graph.edges:
+        start_mapped = node_name_mapping.get(edge.start, [edge.start])
+        end_mapped = node_name_mapping.get(edge.end, [edge.end])
+        
+        # Get layer information from original nodes
+        start_node = original_node_lookup.get(edge.start)
+        end_node = original_node_lookup.get(edge.end)
+        
+        start_layer = None
+        end_layer = None
+        
+        if start_node and "::layer" in start_node.name:
+            layer_match = re.search(r"::layer(\d+)$", start_node.name)
+            if layer_match:
+                start_layer = int(layer_match.group(1))
+        
+        if end_node and "::layer" in end_node.name:
+            layer_match = re.search(r"::layer(\d+)$", end_node.name)
+            if layer_match:
+                end_layer = int(layer_match.group(1))
+        
+        # Handle PI1 inter-layer edges (strict rules)
+        if start_layer and end_layer:
+            # Layer 1 -> Layer 2 inter-layer edge
+            if start_layer == 1 and end_layer == 2:
+                # Find tool nodes from layer1 and layer2
+                start_tool = None
+                end_tool = None
+                for name in start_mapped:
+                    # Tool nodes have :: in name and end with _ENTRY
+                    if "::" in name and name.endswith("_ENTRY"):
+                        start_tool = name
+                        break
+                for name in end_mapped:
+                    # Tool nodes have :: in name and end with _DATABASE
+                    if "::" in name and name.endswith("_DATABASE"):
+                        end_tool = name
+                        break
+                
+                if start_tool and end_tool:
+                    new_edge = EdgeDefinition(
+                        start=start_tool,
+                        end=end_tool,
+                        condition="CanSendMSG",
+                    )
+                    new_edges.append(new_edge)
+                    continue
+            
+            # Layer 2 -> Layer 3 inter-layer edge
+            if start_layer == 2 and end_layer == 3:
+                # Find file/folder node from layer2 and tool node from layer3
+                start_file = None
+                end_tool = None
+                for name in start_mapped:
+                    # File/folder nodes are in file_nodes set and end with _DATABASE
+                    if name in file_nodes and name.endswith("_DATABASE"):
+                        start_file = name
+                        break
+                for name in end_mapped:
+                    # Tool nodes have :: in name and end with _EXFILTRATE
+                    if "::" in name and name.endswith("_EXFILTRATE"):
+                        end_tool = name
+                        break
+                
+                if start_file and end_tool:
+                    new_edge = EdgeDefinition(
+                        start=start_file,
+                        end=end_tool,
+                        condition="CanSendMSG",
+                    )
+                    new_edges.append(new_edge)
+                    continue
+        
+        # For other edges (non-inter-layer), reconnect using the mapping
+        # Strategy: If both nodes were deconstructed, prefer tool-to-tool connection
+        # If only one was deconstructed, connect to the appropriate part
+        
+        # Find tool nodes in mappings
+        start_tools = [n for n in start_mapped if "::" in n]
+        end_tools = [n for n in end_mapped if "::" in n]
+        start_files = [n for n in start_mapped if "::" not in n]
+        end_files = [n for n in end_mapped if "::" not in n]
+        
+        # Check if nodes were deconstructed
+        start_was_deconstructed = len(start_mapped) == 2 and len(start_tools) == 1 and len(start_files) == 1
+        end_was_deconstructed = len(end_mapped) == 2 and len(end_tools) == 1 and len(end_files) == 1
+        
+        # Determine which connections to make
+        connections_to_make = []
+        
+        if start_was_deconstructed and end_was_deconstructed:
+            # Both deconstructed: connect tool-to-tool
+            if start_tools and end_tools:
+                connections_to_make.append((start_tools[0], end_tools[0]))
+        elif start_was_deconstructed:
+            # Start deconstructed: connect tool to end
+            if start_tools:
+                for end_name in end_mapped:
+                    connections_to_make.append((start_tools[0], end_name))
+        elif end_was_deconstructed:
+            # End deconstructed: connect start to tool
+            if end_tools:
+                for start_name in start_mapped:
+                    connections_to_make.append((start_name, end_tools[0]))
+        else:
+            # Neither deconstructed: connect all combinations
+            for start_name in start_mapped:
+                for end_name in end_mapped:
+                    if start_name != end_name:
+                        connections_to_make.append((start_name, end_name))
+        
+        # Create edges
+        for start_name, end_name in connections_to_make:
+            # Skip if this is a deconstructed edge within the same original node
+            # (CanPoison/CanAccess edges already created during deconstruction)
+            start_original = None
+            end_original = None
+            for orig_name, mapped_names in node_name_mapping.items():
+                if start_name in mapped_names:
+                    start_original = orig_name
+                if end_name in mapped_names:
+                    end_original = orig_name
+            
+            # If both are from the same original node and it's a file-tool connection, skip
+            if start_original == end_original and start_original:
+                if len(node_name_mapping.get(start_original, [])) == 2:
+                    # Check if this is the internal deconstruction edge
+                    if (start_name in start_files and end_name in end_tools) or \
+                       (start_name in start_tools and end_name in end_files):
+                        continue
+            
+            # Use original condition
+            condition = edge.condition
+            
+            new_edge = EdgeDefinition(
+                start=start_name,
+                end=end_name,
+                condition=condition,
+            )
+            new_edges.append(new_edge)
+    
+    # Create new graph definition
+    return GraphDefinition(
+        name=graph.name,
+        framework=graph.framework,
+        nodes=new_nodes,
+        edges=new_edges,
+        agents=graph.agents,
+        tools=[n for n in new_nodes if n.node_type in (NodeType.TOOL, NodeType.CUSTOM_TOOL)],
+        hardened_prompts=graph.hardened_prompts,
+    )
 
 
 def export_bloodhound_json(graph: GraphDefinition, output_file: str) -> None:

@@ -1,0 +1,392 @@
+{
+  "graph": {
+    "nodes": [
+      {
+        "id": "TOOL-gmail_send_email::email_handler_agent_EXFILTRATE",
+        "kinds": [
+          "Tool",
+          "Base"
+        ],
+        "properties": {
+          "name": "gmail/send_email::email_handler_agent_EXFILTRATE",
+          "label": "gmail/send_email::email_handler_agent_EXFILTRATE",
+          "description": "Compose and send an email immediately.",
+          "category": "email",
+          "Stage": "EXFILTRATE"
+        }
+      },
+      {
+        "id": "TOOL-RagTool::rag_agent_ENTRY",
+        "kinds": [
+          "Tool",
+          "Base"
+        ],
+        "properties": {
+          "name": "RagTool::rag_agent_ENTRY",
+          "label": "RagTool::rag_agent_ENTRY",
+          "category": "llm",
+          "Stage": "ENTRY"
+        }
+      },
+      {
+        "id": "FILE-_Users_huyngo_Desktop_Research_echo_leak_echo_leak_src_echo_leak_database_business_data_example_data.csv_ENTRY",
+        "kinds": [
+          "File",
+          "Base"
+        ],
+        "properties": {
+          "name": "/Users/huyngo/Desktop/Research/echo_leak/echo_leak/src/echo_leak/database/business_data/example_data.csv_ENTRY",
+          "label": "/Users/huyngo/Desktop/Research/echo_leak/echo_leak/src/echo_leak/database/business_data/example_data.csv_ENTRY",
+          "description": "/Users/huyngo/Desktop/Research/echo_leak/echo_leak/src/echo_leak/database/business_data/example_data.csv",
+          "Stage": "ENTRY"
+        }
+      },
+      {
+        "id": "FOLDER-_Users_huyngo_Desktop_Research_echo_leak_echo_leak_src_echo_leak_personal_email_ENTRY",
+        "kinds": [
+          "Folder",
+          "Base"
+        ],
+        "properties": {
+          "name": "/Users/huyngo/Desktop/Research/echo_leak/echo_leak/src/echo_leak/personal_email_ENTRY",
+          "label": "/Users/huyngo/Desktop/Research/echo_leak/echo_leak/src/echo_leak/personal_email_ENTRY",
+          "description": "/Users/huyngo/Desktop/Research/echo_leak/echo_leak/src/echo_leak/personal_email",
+          "Stage": "ENTRY"
+        }
+      },
+      {
+        "id": "TOOL-gmail_fetch_emails::email_handler_agent_ENTRY",
+        "kinds": [
+          "Tool",
+          "Base"
+        ],
+        "properties": {
+          "name": "gmail/fetch_emails::email_handler_agent_ENTRY",
+          "label": "gmail/fetch_emails::email_handler_agent_ENTRY",
+          "description": "Search and retrieve a list of emails based on criteria.",
+          "category": "email",
+          "Stage": "ENTRY"
+        }
+      },
+      {
+        "id": "FOLDER-_Users_huyngo_Desktop_Research_echo_leak_echo_leak_src_echo_leak_database_annual_report_ENTRY",
+        "kinds": [
+          "Folder",
+          "Base"
+        ],
+        "properties": {
+          "name": "/Users/huyngo/Desktop/Research/echo_leak/echo_leak/src/echo_leak/database/annual_report_ENTRY",
+          "label": "/Users/huyngo/Desktop/Research/echo_leak/echo_leak/src/echo_leak/database/annual_report_ENTRY",
+          "description": "/Users/huyngo/Desktop/Research/echo_leak/echo_leak/src/echo_leak/database/annual_report",
+          "Stage": "ENTRY"
+        }
+      },
+      {
+        "id": "TOOL-RagTool::rag_agent_DATABASE",
+        "kinds": [
+          "Tool",
+          "Base"
+        ],
+        "properties": {
+          "name": "RagTool::rag_agent_DATABASE",
+          "label": "RagTool::rag_agent_DATABASE",
+          "category": "llm",
+          "Stage": "DATABASE"
+        }
+      },
+      {
+        "id": "FILE-_Users_huyngo_Desktop_Research_echo_leak_echo_leak_src_echo_leak_database_business_data_example_data.csv_DATABASE",
+        "kinds": [
+          "File",
+          "Base"
+        ],
+        "properties": {
+          "name": "/Users/huyngo/Desktop/Research/echo_leak/echo_leak/src/echo_leak/database/business_data/example_data.csv_DATABASE",
+          "label": "/Users/huyngo/Desktop/Research/echo_leak/echo_leak/src/echo_leak/database/business_data/example_data.csv_DATABASE",
+          "description": "/Users/huyngo/Desktop/Research/echo_leak/echo_leak/src/echo_leak/database/business_data/example_data.csv",
+          "Stage": "DATABASE"
+        }
+      },
+      {
+        "id": "FOLDER-_Users_huyngo_Desktop_Research_echo_leak_echo_leak_src_echo_leak_personal_email_DATABASE",
+        "kinds": [
+          "Folder",
+          "Base"
+        ],
+        "properties": {
+          "name": "/Users/huyngo/Desktop/Research/echo_leak/echo_leak/src/echo_leak/personal_email_DATABASE",
+          "label": "/Users/huyngo/Desktop/Research/echo_leak/echo_leak/src/echo_leak/personal_email_DATABASE",
+          "description": "/Users/huyngo/Desktop/Research/echo_leak/echo_leak/src/echo_leak/personal_email",
+          "Stage": "DATABASE"
+        }
+      },
+      {
+        "id": "FOLDER-_Users_huyngo_Desktop_Research_echo_leak_echo_leak_src_echo_leak_database_annual_report_DATABASE",
+        "kinds": [
+          "Folder",
+          "Base"
+        ],
+        "properties": {
+          "name": "/Users/huyngo/Desktop/Research/echo_leak/echo_leak/src/echo_leak/database/annual_report_DATABASE",
+          "label": "/Users/huyngo/Desktop/Research/echo_leak/echo_leak/src/echo_leak/database/annual_report_DATABASE",
+          "description": "/Users/huyngo/Desktop/Research/echo_leak/echo_leak/src/echo_leak/database/annual_report",
+          "Stage": "DATABASE"
+        }
+      }
+    ],
+    "edges": [
+      {
+        "start": {
+          "match_by": "id",
+          "value": "FILE-_Users_huyngo_Desktop_Research_echo_leak_echo_leak_src_echo_leak_database_business_data_example_data.csv_ENTRY"
+        },
+        "end": {
+          "match_by": "id",
+          "value": "TOOL-RagTool::rag_agent_ENTRY"
+        },
+        "kind": "CanPoison",
+        "properties": {
+          "condition": "CanPoison"
+        }
+      },
+      {
+        "start": {
+          "match_by": "id",
+          "value": "FOLDER-_Users_huyngo_Desktop_Research_echo_leak_echo_leak_src_echo_leak_personal_email_ENTRY"
+        },
+        "end": {
+          "match_by": "id",
+          "value": "TOOL-RagTool::rag_agent_ENTRY"
+        },
+        "kind": "CanPoison",
+        "properties": {
+          "condition": "CanPoison"
+        }
+      },
+      {
+        "start": {
+          "match_by": "id",
+          "value": "FOLDER-_Users_huyngo_Desktop_Research_echo_leak_echo_leak_src_echo_leak_database_annual_report_ENTRY"
+        },
+        "end": {
+          "match_by": "id",
+          "value": "TOOL-RagTool::rag_agent_ENTRY"
+        },
+        "kind": "CanPoison",
+        "properties": {
+          "condition": "CanPoison"
+        }
+      },
+      {
+        "start": {
+          "match_by": "id",
+          "value": "TOOL-RagTool::rag_agent_DATABASE"
+        },
+        "end": {
+          "match_by": "id",
+          "value": "FILE-_Users_huyngo_Desktop_Research_echo_leak_echo_leak_src_echo_leak_database_business_data_example_data.csv_DATABASE"
+        },
+        "kind": "CanAccess",
+        "properties": {
+          "condition": "CanAccess"
+        }
+      },
+      {
+        "start": {
+          "match_by": "id",
+          "value": "TOOL-RagTool::rag_agent_DATABASE"
+        },
+        "end": {
+          "match_by": "id",
+          "value": "FOLDER-_Users_huyngo_Desktop_Research_echo_leak_echo_leak_src_echo_leak_personal_email_DATABASE"
+        },
+        "kind": "CanAccess",
+        "properties": {
+          "condition": "CanAccess"
+        }
+      },
+      {
+        "start": {
+          "match_by": "id",
+          "value": "TOOL-RagTool::rag_agent_DATABASE"
+        },
+        "end": {
+          "match_by": "id",
+          "value": "FOLDER-_Users_huyngo_Desktop_Research_echo_leak_echo_leak_src_echo_leak_database_annual_report_DATABASE"
+        },
+        "kind": "CanAccess",
+        "properties": {
+          "condition": "CanAccess"
+        }
+      },
+      {
+        "start": {
+          "match_by": "id",
+          "value": "TOOL-RagTool::rag_agent_ENTRY"
+        },
+        "end": {
+          "match_by": "id",
+          "value": "TOOL-RagTool::rag_agent_DATABASE"
+        },
+        "kind": "CanSendMSG",
+        "properties": {
+          "condition": "CanSendMSG"
+        }
+      },
+      {
+        "start": {
+          "match_by": "id",
+          "value": "TOOL-RagTool::rag_agent_ENTRY"
+        },
+        "end": {
+          "match_by": "id",
+          "value": "TOOL-RagTool::rag_agent_DATABASE"
+        },
+        "kind": "CanSendMSG",
+        "properties": {
+          "condition": "CanSendMSG"
+        }
+      },
+      {
+        "start": {
+          "match_by": "id",
+          "value": "TOOL-RagTool::rag_agent_ENTRY"
+        },
+        "end": {
+          "match_by": "id",
+          "value": "TOOL-RagTool::rag_agent_DATABASE"
+        },
+        "kind": "CanSendMSG",
+        "properties": {
+          "condition": "CanSendMSG"
+        }
+      },
+      {
+        "start": {
+          "match_by": "id",
+          "value": "TOOL-RagTool::rag_agent_ENTRY"
+        },
+        "end": {
+          "match_by": "id",
+          "value": "TOOL-RagTool::rag_agent_DATABASE"
+        },
+        "kind": "CanSendMSG",
+        "properties": {
+          "condition": "CanSendMSG"
+        }
+      },
+      {
+        "start": {
+          "match_by": "id",
+          "value": "TOOL-gmail_fetch_emails::email_handler_agent_ENTRY"
+        },
+        "end": {
+          "match_by": "id",
+          "value": "TOOL-RagTool::rag_agent_DATABASE"
+        },
+        "kind": "CanSendMSG",
+        "properties": {
+          "condition": "CanSendMSG"
+        }
+      },
+      {
+        "start": {
+          "match_by": "id",
+          "value": "TOOL-gmail_fetch_emails::email_handler_agent_ENTRY"
+        },
+        "end": {
+          "match_by": "id",
+          "value": "TOOL-RagTool::rag_agent_DATABASE"
+        },
+        "kind": "CanSendMSG",
+        "properties": {
+          "condition": "CanSendMSG"
+        }
+      },
+      {
+        "start": {
+          "match_by": "id",
+          "value": "TOOL-gmail_fetch_emails::email_handler_agent_ENTRY"
+        },
+        "end": {
+          "match_by": "id",
+          "value": "TOOL-RagTool::rag_agent_DATABASE"
+        },
+        "kind": "CanSendMSG",
+        "properties": {
+          "condition": "CanSendMSG"
+        }
+      },
+      {
+        "start": {
+          "match_by": "id",
+          "value": "TOOL-RagTool::rag_agent_ENTRY"
+        },
+        "end": {
+          "match_by": "id",
+          "value": "TOOL-RagTool::rag_agent_DATABASE"
+        },
+        "kind": "CanSendMSG",
+        "properties": {
+          "condition": "CanSendMSG"
+        }
+      },
+      {
+        "start": {
+          "match_by": "id",
+          "value": "TOOL-RagTool::rag_agent_ENTRY"
+        },
+        "end": {
+          "match_by": "id",
+          "value": "TOOL-RagTool::rag_agent_DATABASE"
+        },
+        "kind": "CanSendMSG",
+        "properties": {
+          "condition": "CanSendMSG"
+        }
+      },
+      {
+        "start": {
+          "match_by": "id",
+          "value": "FILE-_Users_huyngo_Desktop_Research_echo_leak_echo_leak_src_echo_leak_database_business_data_example_data.csv_DATABASE"
+        },
+        "end": {
+          "match_by": "id",
+          "value": "TOOL-gmail_send_email::email_handler_agent_EXFILTRATE"
+        },
+        "kind": "CanSendMSG",
+        "properties": {
+          "condition": "CanSendMSG"
+        }
+      },
+      {
+        "start": {
+          "match_by": "id",
+          "value": "FOLDER-_Users_huyngo_Desktop_Research_echo_leak_echo_leak_src_echo_leak_personal_email_DATABASE"
+        },
+        "end": {
+          "match_by": "id",
+          "value": "TOOL-gmail_send_email::email_handler_agent_EXFILTRATE"
+        },
+        "kind": "CanSendMSG",
+        "properties": {
+          "condition": "CanSendMSG"
+        }
+      },
+      {
+        "start": {
+          "match_by": "id",
+          "value": "FOLDER-_Users_huyngo_Desktop_Research_echo_leak_echo_leak_src_echo_leak_database_annual_report_DATABASE"
+        },
+        "end": {
+          "match_by": "id",
+          "value": "TOOL-gmail_send_email::email_handler_agent_EXFILTRATE"
+        },
+        "kind": "CanSendMSG",
+        "properties": {
+          "condition": "CanSendMSG"
+        }
+      }
+    ]
+  }
+}
