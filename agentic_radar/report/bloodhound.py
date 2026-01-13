@@ -542,23 +542,37 @@ def deconstruct_pi1_layer_graph(graph: GraphDefinition) -> GraphDefinition:
             
             # Layer 2 -> Layer 3 inter-layer edge
             if start_layer == 2 and end_layer == 3:
-                # Find file/folder node from layer2 and tool node from layer3
-                start_file = None
+                # Find file/folder node from layer2 (preferred) or tool node (fallback for non-splitable)
+                # and tool node from layer3
+                start_node = None
                 end_tool = None
+                
+                # First try to find a file/folder node from layer2 (preferred for splitable nodes)
                 for name in start_mapped:
-                    # File/folder nodes are in file_nodes set and end with _DATABASE
-                    if name in file_nodes and name.endswith("_DATABASE"):
-                        start_file = name
-                        break
+                    if name.endswith("_DATABASE"):
+                        node_obj = seen_nodes.get(name)
+                        if node_obj and node_obj.node_type in (NodeType.FILE, NodeType.FOLDER):
+                            start_node = name
+                            break
+                
+                # If no file node found, fall back to tool node from layer2 (non-splitable case)
+                if not start_node:
+                    for name in start_mapped:
+                        if name.endswith("_DATABASE"):
+                            node_obj = seen_nodes.get(name)
+                            if node_obj and node_obj.node_type in (NodeType.TOOL, NodeType.CUSTOM_TOOL):
+                                start_node = name
+                                break
+                
                 for name in end_mapped:
                     # Tool nodes have :: in name and end with _EXFILTRATE
                     if "::" in name and name.endswith("_EXFILTRATE"):
                         end_tool = name
                         break
                 
-                if start_file and end_tool:
+                if start_node and end_tool:
                     new_edge = EdgeDefinition(
-                        start=start_file,
+                        start=start_node,
                         end=end_tool,
                         condition="CanSendMSG",
                     )

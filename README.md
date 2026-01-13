@@ -28,6 +28,8 @@
 
 **Agentic Attack Graph** extends [agentic-radar](https://github.com/splx-ai/agentic-radar) by mapping out the attack graph for **Indirect Prompt Injection**. This project provides enhanced security analysis capabilities specifically focused on identifying and visualizing indirect prompt injection vulnerabilities in agentic workflows.
 
+![Example Attack Graph](docs/opengraph.png)
+
 ## Dev Mode 🛠️
 
 For local development, you can install the project in editable mode:
@@ -124,11 +126,11 @@ To visualize custom node types (Agent, Tool, CustomTool, MCPServer, File, Folder
 BloodHound uses signed request authentication, which requires two values:
 
 1. Log into BloodHound (`http://localhost:8080`)
-2. Go to **Settings** (Gear Icon) → **Administration** → **Manage Clients**
+2. Go to **Settings** → **Administration** → **Manage Clients**
 3. Click **Generate Token**
 4. You will receive two values:
-   - **Token ID**: A UUID (e.g., `653e<REACTED>9228`) - This is public
-   - **Token Key**: A base64-encoded string (e.g., `jzXIC<REACTED>w==`) - **Keep this secret!**
+   - **Token ID** (e.g., `653e<REACTED>9228`) 
+   - **Token Key** (e.g., `jzXIC<REACTED>w==`)
 
 **Registering Custom Icons:**
 
@@ -151,4 +153,3 @@ python setup_bloodhound.py \
     --token-key your_token_key
 ```
 
-**Note:** The Token Key is sensitive and should be treated like a password - never commit it to version control or share it publicly.
