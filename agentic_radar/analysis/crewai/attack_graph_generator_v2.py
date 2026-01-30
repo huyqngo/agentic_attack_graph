@@ -34,6 +34,14 @@ STAGE_FILE_WRITE = "FILE_WRITE"
 STAGE_DEFAULT = "DEFAULT"
 
 STAGE_SEPARATOR = "\nSTAGE:"
+TOOL_CONFIG_PREFIX = "\nTOOL_CONFIG:"
+FUNCTIONAL_LABEL_PREFIX = "\nFUNCTIONAL_LABEL:"
+
+TOOL_CONFIG_KEYS = {
+    "WebsiteSearchTool": "website_url",
+    "YoutubeVideoSearchTool": "youtube_video_url",
+    "YoutubeChannelSearchTool": "youtube_channel_handle",
+}
 
 
 class AttackType(str, Enum):
@@ -101,17 +109,260 @@ def load_vulnerability_stages() -> Dict[str, List[str]]:
         return {}
 
 
-def get_tool_stages(tool_name: str, stage_mapping: Dict[str, List[str]]) -> List[str]:
+def get_tool_stages(
+    tool_name: str,
+    stage_mapping: Dict[str, List[str]],
+    functional_label_mapping: Optional[Dict[str, str]] = None
+) -> List[str]:
     """Get all stages for a tool.
+    
+    First tries to get stages from functional label mapping (for consistency),
+    then falls back to direct stage mapping from tool_vul_stage.json.
     
     Args:
         tool_name: Base tool name (without ::agent suffix)
-        stage_mapping: Stage mapping dictionary
+        stage_mapping: Stage mapping dictionary from tool_vul_stage.json
+        functional_label_mapping: Optional functional label mapping dictionary
     
     Returns:
         List of stages for this tool
     """
+    # First try to get stages from functional label (for both custom and predefined tools)
+    if functional_label_mapping:
+        functional_label = functional_label_mapping.get(tool_name)
+        if functional_label:
+            # Handle both single string (predefined tools) and list (custom tools)
+            if isinstance(functional_label, list):
+                stages_from_label = get_stages_from_functional_labels(functional_label)
+            else:
+                stages_from_label = get_stages_from_functional_label(functional_label)
+            if stages_from_label:
+                return stages_from_label
+    
+    # Fall back to direct stage mapping
     return stage_mapping.get(tool_name, [])
+
+
+def get_stages_from_functional_label(functional_label: Optional[str]) -> List[str]:
+    """Map a single functional label to vulnerability stages.
+    
+    This mapping is used for both custom tools and predefined tools
+    to ensure consistent stage assignment based on functional labels.
+    
+    Args:
+        functional_label: Functional label string (e.g., "search_database")
+    
+    Returns:
+        List of vulnerability stages for this functional label.
+        Returns empty list if label not found or None.
+    """
+    if not functional_label:
+        return []
+    
+    functional_to_stages = {
+        "search_database": [STAGE_ENTRY_OFFLINE, STAGE_DATABASE],
+        "read_local": [STAGE_ENTRY_OFFLINE],
+        "read_directory": [STAGE_ENTRY_OFFLINE],
+        "read_email": [STAGE_ENTRY_ONLINE],
+        "search_query": [STAGE_ENTRY_ONLINE],
+        "search_url": [STAGE_ENTRY_ONLINE, STAGE_EXFILTRATE],
+        "search_media": [STAGE_ENTRY_ONLINE],
+        "send_email": [STAGE_EXFILTRATE],
+        "execute_code": [STAGE_CODE_EXECUTE],
+        "write_local": [STAGE_FILE_WRITE],
+    }
+    return functional_to_stages.get(functional_label, [])
+
+
+def get_stages_from_functional_labels(functional_labels: List[str]) -> List[str]:
+    """Map multiple functional labels to vulnerability stages.
+    
+    Returns union of all stages from all labels.
+    
+    Args:
+        functional_labels: List of functional label strings (e.g., ["send_email", "read_email"])
+    
+    Returns:
+        List of vulnerability stages (union of all stages from all labels).
+        Returns empty list if no labels provided.
+    """
+    if not functional_labels:
+        return []
+    
+    all_stages = set()
+    for label in functional_labels:
+        stages = get_stages_from_functional_label(label)
+        all_stages.update(stages)
+    return sorted(list(all_stages))
+
+
+def _parse_tool_config(description: Optional[str]) -> Dict[str, str]:
+    if not description or TOOL_CONFIG_PREFIX not in description:
+        return {}
+    try:
+        config_text = description.split(TOOL_CONFIG_PREFIX, 1)[1].strip()
+        if not config_text:
+            return {}
+        config = json.loads(config_text)
+        if isinstance(config, dict):
+            return {str(k): str(v) for k, v in config.items() if v is not None}
+    except (ValueError, TypeError, json.JSONDecodeError):
+        return {}
+    return {}
+
+
+def load_functional_labels() -> Dict[str, str]:
+    """Load tool functional label mappings from JSON.
+    
+    Returns:
+        Dictionary mapping tool names to functional labels.
+        Returns empty dict if file cannot be loaded.
+    """
+    try:
+        json_path = resources.files("agentic_radar.analysis.crewai").joinpath(
+            "tool_functional_labels.json"
+        )
+        json_text = json_path.read_text()
+        return json.loads(json_text)
+    except (FileNotFoundError, json.JSONDecodeError) as e:
+        print(f"Warning: Error loading tool_functional_labels.json: {e}")
+        return {}
+
+
+def _parse_functional_label(description: Optional[str]) -> Optional[List[str]]:
+    """Extract functional label(s) from node description.
+    
+    Supports both single label and comma-separated multiple labels:
+    - FUNCTIONAL_LABEL:send_email
+    - FUNCTIONAL_LABEL:send_email,read_email
+    
+    Args:
+        description: Node description that may contain FUNCTIONAL_LABEL: prefix
+    
+    Returns:
+        List of functional labels if found, None otherwise
+    """
+    if not description or FUNCTIONAL_LABEL_PREFIX not in description:
+        return None
+    try:
+        label_text = description.split(FUNCTIONAL_LABEL_PREFIX, 1)[1].strip()
+        # Take the first line in case there's more content after
+        label_line = label_text.split("\n")[0].strip()
+        if not label_line:
+            return None
+        
+        # Parse comma-separated labels
+        labels = [l.strip() for l in label_line.split(",") if l.strip()]
+        return labels if labels else None
+    except (ValueError, IndexError):
+        return None
+
+
+def get_tool_functional_label(
+    tool_name: str,
+    functional_label_mapping: Dict[str, str],
+    node_description: Optional[str] = None
+) -> Optional[List[str]]:
+    """Get functional label(s) for a tool, with dynamic detection for configurable tools.
+    
+    Priority order:
+    1. FUNCTIONAL_LABEL in node description (for custom tools)
+    2. Predefined tool mapping
+    3. Dynamic tool detection (for configurable predefined tools)
+    
+    Args:
+        tool_name: Base tool name
+        functional_label_mapping: Functional label mapping dictionary (for predefined tools)
+        node_description: Optional node description containing FUNCTIONAL_LABEL or TOOL_CONFIG
+    
+    Returns:
+        List of functional labels for the tool, or None if not found
+    """
+    # First check if functional label is in description (custom tools)
+    if node_description:
+        description_labels = _parse_functional_label(node_description)
+        if description_labels:
+            return description_labels
+    
+    # Check predefined tool mapping
+    base_label = functional_label_mapping.get(tool_name)
+    config_key = TOOL_CONFIG_KEYS.get(tool_name)
+    
+    # For dynamic tools, check if config has URL parameter
+    if config_key and node_description:
+        config = _parse_tool_config(node_description)
+        if config.get(config_key):
+            # Fixed scenario: URL parameter provided -> search_query
+            return ["search_query"]
+        # Dynamic scenario: No URL parameter -> use default (search_url)
+    
+    # Convert single label to list for consistency
+    if base_label:
+        return [base_label]
+    
+    return None
+
+
+def get_tool_stages_for_node(
+    node: NodeDefinition,
+    stage_mapping: Dict[str, List[str]],
+    functional_label_mapping: Optional[Dict[str, str]] = None
+) -> List[str]:
+    """Get stages for a tool node, using functional labels if available.
+    
+    Priority:
+    1. Functional label from node description (custom tools)
+    2. Functional label from predefined tool mapping
+    3. Direct stage mapping from tool_vul_stage.json
+    4. Dynamic tool config override (for URL-based tools)
+    
+    Args:
+        node: Node definition
+        stage_mapping: Stage mapping dictionary from tool_vul_stage.json
+        functional_label_mapping: Optional functional label mapping dictionary
+    
+    Returns:
+        List of stages for this tool
+    """
+    base_tool_name = extract_base_tool_name(node.name)
+    
+    # First try to get functional label from node description (custom tools)
+    functional_labels = None
+    if node.description:
+        functional_labels = _parse_functional_label(node.description)
+    
+    # If not in description, try predefined tool mapping
+    if not functional_labels and functional_label_mapping:
+        base_label = functional_label_mapping.get(base_tool_name)
+        if base_label:
+            # Convert single string to list for consistency
+            functional_labels = [base_label] if isinstance(base_label, str) else base_label
+    
+    # Use functional labels to get stages if available
+    if functional_labels:
+        # Handle both single label (list with one item) and multiple labels
+        stages_from_labels = get_stages_from_functional_labels(functional_labels)
+        if stages_from_labels:
+            # Check for dynamic tool config override
+            config_key = TOOL_CONFIG_KEYS.get(base_tool_name)
+            if config_key:
+                config = _parse_tool_config(node.description)
+                if config.get(config_key):
+                    # Fixed scenario: URL parameter provided -> search_query -> ENTRY_ONLINE only
+                    return [STAGE_ENTRY_ONLINE]
+            return stages_from_labels
+    
+    # Fall back to direct stage mapping
+    stages = get_tool_stages(base_tool_name, stage_mapping, functional_label_mapping)
+    
+    # Check for dynamic tool config override
+    config_key = TOOL_CONFIG_KEYS.get(base_tool_name)
+    if config_key:
+        config = _parse_tool_config(node.description)
+        if config.get(config_key):
+            return [STAGE_ENTRY_ONLINE]
+    
+    return stages
 
 
 # ============================================================================
@@ -299,7 +550,8 @@ def get_layer_mapping(attack_type: AttackType) -> Dict[int, Set[str]]:
 def assign_nodes_to_layers(
     fine_grained_nodes: Dict[str, NodeDefinition],
     stage_mapping: Dict[str, List[str]],
-    layer_mapping: Dict[int, Set[str]]
+    layer_mapping: Dict[int, Set[str]],
+    functional_label_mapping: Optional[Dict[str, str]] = None
 ) -> Dict[int, Set[str]]:
     """Assign fine-grained nodes to layers based on their stages.
     
@@ -309,6 +561,7 @@ def assign_nodes_to_layers(
         fine_grained_nodes: Dictionary of fine-grained nodes
         stage_mapping: Tool to stages mapping
         layer_mapping: Layer to stages mapping
+        functional_label_mapping: Optional functional label mapping dictionary
     
     Returns:
         Dictionary mapping layer_number -> set of node names in that layer
@@ -316,8 +569,7 @@ def assign_nodes_to_layers(
     layer_nodes: Dict[int, Set[str]] = defaultdict(set)
     
     for node_name, node in fine_grained_nodes.items():
-        base_tool_name = extract_base_tool_name(node_name)
-        tool_stages = get_tool_stages(base_tool_name, stage_mapping)
+        tool_stages = get_tool_stages_for_node(node, stage_mapping, functional_label_mapping)
         
         # Assign node to all layers that match its stages
         for layer_num, layer_stages in layer_mapping.items():
@@ -797,10 +1049,12 @@ def generate_layer_attack_graph(
     print(f"Generating {attack_type.value} Layer Attack Graph")
     print(f"{'=' * 80}\n")
     
-    # Step 1: Load vulnerability stages
-    print("Step 1: Loading vulnerability stages...")
+    # Step 1: Load vulnerability stages and functional labels
+    print("Step 1: Loading vulnerability stages and functional labels...")
     stage_mapping = load_vulnerability_stages()
+    functional_label_mapping = load_functional_labels()
     print(f"  Loaded stages for {len(stage_mapping)} tools")
+    print(f"  Loaded functional labels for {len(functional_label_mapping)} tools")
     
     # Step 2: Create fine-grained nodes with file associations
     print("\nStep 2: Creating fine-grained nodes with file associations...")
@@ -814,7 +1068,7 @@ def generate_layer_attack_graph(
     
     # Step 4: Assign nodes to layers
     print("\nStep 4: Assigning nodes to layers...")
-    layer_nodes = assign_nodes_to_layers(fine_grained_nodes, stage_mapping, layer_mapping)
+    layer_nodes = assign_nodes_to_layers(fine_grained_nodes, stage_mapping, layer_mapping, functional_label_mapping)
     for layer_num, nodes in layer_nodes.items():
         print(f"  Layer {layer_num}: {len(nodes)} nodes")
         # Print actual node names in this layer

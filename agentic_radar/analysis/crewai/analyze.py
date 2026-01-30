@@ -1,5 +1,5 @@
 from pathlib import Path
-from typing import Dict, List, Set, Tuple
+from typing import Dict, List, Optional, Set, Tuple
 
 from agentic_radar.analysis.analyze import Analyzer
 from agentic_radar.analysis.crewai.crew_process import infer_agent_connections
@@ -16,6 +16,9 @@ from agentic_radar.analysis.crewai.parsing import (
     collect_dicts_and_mcp_params,
     collect_predefined_tools,
     collect_tasks,
+)
+from agentic_radar.analysis.crewai.parsing.interactive_labels import (
+    prompt_for_functional_labels,
 )
 from agentic_radar.graph import GraphDefinition
 
@@ -69,10 +72,54 @@ class CrewAIAnalyzer(Analyzer):
     def __init__(self):
         super().__init__()
 
-    def _parse_agents_tools_mcps(self, root_directory: str) -> dict[str, CrewAIAgent]:
-        """Parse agents and their tools from the CrewAI codebase."""
+    def _parse_agents_tools_mcps(
+        self,
+        root_directory: str,
+        project_root: Optional[str] = None,
+        interactive: bool = True
+    ) -> dict[str, CrewAIAgent]:
+        """Parse agents and their tools from the CrewAI codebase.
+        
+        Args:
+            root_directory: Path to input directory
+            project_root: Path to project root (for YAML file lookup)
+            interactive: Whether to prompt for missing functional labels
+        """
+        import os
+        if project_root is None:
+            project_root = os.getcwd()
+        
         known_tool_aliases, predefined_tools = collect_predefined_tools(root_directory)
-        custom_tools = collect_custom_tools(root_directory)
+        
+        # Collect custom tools (will load YAML labels automatically)
+        custom_tools = collect_custom_tools(
+            root_dir=root_directory,
+            project_root=project_root,
+            validate_labels=True
+        )
+        
+        # Check for missing labels and prompt interactively if needed
+        missing_labels = [
+            tool_name for tool_name, tool in custom_tools.items()
+            if not tool.functional_label  # None or empty list
+        ]
+        
+        interactive_labels = {}
+        if missing_labels and interactive:
+            interactive_labels = prompt_for_functional_labels(
+                missing_tools=missing_labels,
+                interactive=interactive
+            )
+            
+            # Re-collect with interactive labels merged
+            if interactive_labels:
+                custom_tools = collect_custom_tools(
+                    root_dir=root_directory,
+                    project_root=project_root,
+                    validate_labels=True,
+                    interactive_labels=interactive_labels
+                )
+        
         mcp_params = collect_dicts_and_mcp_params(root_directory)
         agents = collect_agents(
             root_dir=root_directory,
@@ -122,9 +169,24 @@ class CrewAIAnalyzer(Analyzer):
 
         return graph_nodes, graph_edges, agent_connections, start_agents, end_agents
 
-    def analyze(self, root_directory: str) -> GraphDefinition:
-        """Analyze the CrewAI codebase and return the graph."""
-        agents = self._parse_agents_tools_mcps(root_directory)
+    def analyze(
+        self,
+        root_directory: str,
+        project_root: Optional[str] = None,
+        interactive: bool = True
+    ) -> GraphDefinition:
+        """Analyze the CrewAI codebase and return the graph.
+        
+        Args:
+            root_directory: Path to input directory
+            project_root: Path to project root (for YAML file lookup)
+            interactive: Whether to prompt for missing functional labels
+        """
+        agents = self._parse_agents_tools_mcps(
+            root_directory=root_directory,
+            project_root=project_root,
+            interactive=interactive
+        )
         # print(type(agents["researcher"]))
 
         graph_nodes, graph_edges, agent_connections, start_agents, end_agents = self._parse_agent_connections(
@@ -149,11 +211,27 @@ class CrewAIAnalyzer(Analyzer):
                 )
             elif graph_node.node_type == "tool":
                 tool_type = CrewAINodeType.CUSTOM_TOOL if graph_node.obj.custom else CrewAINodeType.TOOL
+                # Build description with functional label(s) if present
+                description = graph_node.obj.description or ""
+                if hasattr(graph_node.obj, 'functional_label') and graph_node.obj.functional_label:
+                    # Handle both single label (list with one item) and multiple labels
+                    labels = graph_node.obj.functional_label
+                    if isinstance(labels, list):
+                        # Join multiple labels with comma
+                        labels_str = ",".join(labels)
+                    else:
+                        # Backward compatibility: single string
+                        labels_str = labels
+                    
+                    if description:
+                        description = f"{description}\nFUNCTIONAL_LABEL:{labels_str}"
+                    else:
+                        description = f"FUNCTIONAL_LABEL:{labels_str}"
                 crewai_graph.nodes.add(
                     CrewAINode(
                         name=graph_node.name,  # Namespaced: tool::agent
                         type=tool_type,
-                        description=graph_node.obj.description
+                        description=description
                     )
                 )
             elif graph_node.node_type == "mcp":

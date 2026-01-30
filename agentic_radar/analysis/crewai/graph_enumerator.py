@@ -8,6 +8,7 @@ connections through agents to tools, including nested custom tool dependencies.
 from __future__ import annotations
 
 import ast
+import json
 import os
 from collections import defaultdict, deque
 from dataclasses import dataclass
@@ -77,6 +78,21 @@ class AgentToolsExtractor(ast.NodeVisitor):
         self.agent_tools: Dict[str, List[str]] = defaultdict(list)
         self.agent_apps: Dict[str, List[str]] = defaultdict(list)  # Track apps parameter
         self.var_to_tool: Dict[str, str] = {}  # Maps variable name to tool class (module + function scope)
+        self.var_to_tool_config: Dict[str, Dict[str, str]] = {}
+        self.agent_tool_configs: Dict[str, Dict[str, Dict[str, str]]] = defaultdict(dict)
+
+    def _extract_tool_config(self, node: ast.Call) -> Dict[str, str]:
+        config: Dict[str, str] = {}
+        for keyword in node.keywords:
+            if keyword.arg is None:
+                continue
+            if isinstance(keyword.value, ast.Constant) and isinstance(
+                keyword.value.value, str
+            ):
+                config[keyword.arg] = keyword.value.value
+            elif isinstance(keyword.value, ast.Str):  # Python < 3.8
+                config[keyword.arg] = keyword.value.s
+        return config
     
     def _is_agent_constructor(self, node: ast.AST) -> bool:
         """Check if node is Agent() constructor call."""
@@ -107,7 +123,7 @@ class AgentToolsExtractor(ast.NodeVisitor):
             return self.var_to_tool.get(node.id, node.id)
         return None
     
-    def _extract_tool_names(self, tools_node: ast.AST) -> List[str]:
+    def _extract_tool_names(self, tools_node: ast.AST, agent_name: str) -> List[str]:
         """Extract tool names from tools parameter."""
         tool_names = []
         
@@ -120,6 +136,13 @@ class AgentToolsExtractor(ast.NodeVisitor):
             # Only add if it's a known tool
             if tool_class_name and tool_class_name in self.tool_lookup:
                 tool_names.append(tool_class_name)
+                tool_config: Dict[str, str] = {}
+                if isinstance(tool_node, ast.Call):
+                    tool_config = self._extract_tool_config(tool_node)
+                elif isinstance(tool_node, ast.Name):
+                    tool_config = self.var_to_tool_config.get(tool_node.id, {})
+                if tool_config:
+                    self.agent_tool_configs[agent_name][tool_class_name] = tool_config
         
         return tool_names
     
@@ -160,6 +183,9 @@ class AgentToolsExtractor(ast.NodeVisitor):
             for target in node.targets:
                 if isinstance(target, ast.Name):
                     self.var_to_tool[target.id] = tool_class_name
+                    self.var_to_tool_config[target.id] = self._extract_tool_config(
+                        node.value
+                    )
     
     def visit_Assign(self, node: ast.Assign) -> None:
         """Visit assignments like agent = Agent(...) or tool = ToolClass(...)"""
@@ -182,7 +208,7 @@ class AgentToolsExtractor(ast.NodeVisitor):
                 # Extract tools parameter
                 tools_node = get_keyword_arg_value(node.value, "tools")
                 if tools_node:
-                    tool_names = self._extract_tool_names(tools_node)
+                    tool_names = self._extract_tool_names(tools_node, agent_name)
                     self.agent_tools[agent_name] = tool_names
                 
                 # Extract apps parameter
@@ -213,7 +239,7 @@ class AgentToolsExtractor(ast.NodeVisitor):
                     agent_name = node.name
                     tools_node = get_keyword_arg_value(stmt.value, "tools")
                     if tools_node:
-                        tool_names = self._extract_tool_names(tools_node)
+                        tool_names = self._extract_tool_names(tools_node, agent_name)
                         self.agent_tools[agent_name] = tool_names
                     
                     # Extract apps parameter
@@ -893,7 +919,7 @@ def parse_custom_tool_references(
 def extract_agent_tools_from_source(
     root_dir: str,
     tool_lookup: Dict[str, CrewAITool],
-) -> Tuple[Dict[str, List[str]], Dict[str, List[str]]]:
+) -> Tuple[Dict[str, List[str]], Dict[str, List[str]], Dict[str, Dict[str, Dict[str, str]]]]:
     """Extract tools and apps from Agent constructor calls in source code via AST parsing.
     
     Args:
@@ -901,9 +927,10 @@ def extract_agent_tools_from_source(
         tool_lookup: Dictionary of all known tools
     
     Returns:
-        Tuple of (agent_tools mapping, agent_apps mapping)
+        Tuple of (agent_tools mapping, agent_apps mapping, agent_tool_configs)
         - agent_tools: Dictionary mapping agent names to list of their tool names
         - agent_apps: Dictionary mapping agent names to list of their app names
+        - agent_tool_configs: Dictionary mapping agent -> tool -> config kwargs
     """
     extractor = AgentToolsExtractor(tool_lookup)
     
@@ -916,7 +943,7 @@ def extract_agent_tools_from_source(
             print(f"Cannot parse {file_path}: {e}")
             continue
     
-    return extractor.agent_tools, extractor.agent_apps
+    return extractor.agent_tools, extractor.agent_apps, extractor.agent_tool_configs
 
 
 def resolve_path(path: str, base_dir: str) -> str:
@@ -1450,10 +1477,15 @@ class BFSGraphEnumerator:
             root_directory,
             known_tool_names,
         )
-        self.agent_tools_mapping, self.agent_apps_mapping = extract_agent_tools_from_source(
+        (
+            self.agent_tools_mapping,
+            self.agent_apps_mapping,
+            self.agent_tool_configs,
+        ) = extract_agent_tools_from_source(
             root_directory,
             self.tool_lookup,
         )
+        self.tool_instance_configs: Dict[str, Dict[str, str]] = {}
         # Extract RagTool data sources
         self.rag_tool_sources = extract_rag_tool_data_sources(
             root_directory,
@@ -1545,12 +1577,27 @@ class BFSGraphEnumerator:
         
         elif node_type == "agent":
             # Agents connect to namespaced tools (tool::agent_name)
-            return find_agent_neighbors(
-                node_name,
-                self.agent_tools_mapping,
-                self.agent_apps_mapping,
-                self.agents,
-            )
+            neighbors: List[Tuple[str, str, str]] = []
+            tool_names = self.agent_tools_mapping.get(node_name, [])
+            for tool_name in tool_names:
+                namespaced_tool = f"{tool_name}::{node_name}"
+                tool_config = self.agent_tool_configs.get(node_name, {}).get(
+                    tool_name, {}
+                )
+                if tool_config:
+                    self.tool_instance_configs[namespaced_tool] = tool_config
+                neighbors.append(("tool", namespaced_tool, node_name))
+            # Add app neighbors
+            app_names = self.agent_apps_mapping.get(node_name, [])
+            for app_name in app_names:
+                if app_name == "gmail":
+                    for gmail_action in AgentToolsExtractor.GMAIL_ALL_ACTIONS:
+                        namespaced_tool = f"{gmail_action}::{node_name}"
+                        neighbors.append(("tool", namespaced_tool, node_name))
+                elif app_name.startswith("gmail/"):
+                    namespaced_tool = f"{app_name}::{node_name}"
+                    neighbors.append(("tool", namespaced_tool, node_name))
+            return neighbors
         
         elif node_type == "tool":
             # Custom tools can connect to other tools (namespaced with same owner)
@@ -1590,7 +1637,21 @@ class BFSGraphEnumerator:
         elif node_type == "tool":
             # Extract base tool name (before ::)
             base_tool_name = node_name.split("::")[0]
-            return self.tool_lookup.get(base_tool_name)
+            base_tool = self.tool_lookup.get(base_tool_name)
+            if not base_tool:
+                return None
+            tool_config = self.tool_instance_configs.get(node_name, {})
+            if not tool_config:
+                return base_tool
+            tool_copy = base_tool.model_copy(deep=True)
+            tool_copy.config = tool_config
+            if tool_copy.description:
+                tool_copy.description = (
+                    f"{tool_copy.description}\nTOOL_CONFIG:{json.dumps(tool_config)}"
+                )
+            else:
+                tool_copy.description = f"TOOL_CONFIG:{json.dumps(tool_config)}"
+            return tool_copy
         elif node_type in ("file", "directory"):
             # Files and directories don't have objects
             return None

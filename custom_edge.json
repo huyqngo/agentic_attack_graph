@@ -1,0 +1,21 @@
+{
+  "graph": {
+    "nodes": [],
+    "edges": [
+      {
+        "start": {
+          "match_by": "id",
+          "value": "TEST_USER_001"
+        },
+        "end": {
+          "match_by": "id",
+          "value": "S-1-5-21-123456789-123456789-123456789-500"
+        },
+        "kind": "OwnsTheWorld",
+        "properties": {
+            "method": "Backdoor"
+        }
+      }
+    ]
+  }
+}

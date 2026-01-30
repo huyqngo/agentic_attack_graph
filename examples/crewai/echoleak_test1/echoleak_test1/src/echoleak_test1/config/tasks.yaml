@@ -1,0 +1,7 @@
+research_task:
+  description: Research a topic using search and file reading tools
+  expected_output: Research findings
+
+scrape_task:
+  description: Scrape content from a specified URL
+  expected_output: Scraped content

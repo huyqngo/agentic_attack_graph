@@ -328,8 +328,8 @@ def _map_edge_condition_to_kind(
         if end_type == NodeType.AGENT:
             return "UsedByAgent"
     
-    # Default edge kind
-    return "ConnectedTo"
+    # Default edge kind - changed from "ConnectedTo" to "CanSendMSG" for workflow graphs
+    return "CanSendMSG"
 
 
 def _get_pi1_stage_from_layer(layer: int) -> Optional[str]:

@@ -1,0 +1,7 @@
+research_task:
+  description: Research a topic using search tools
+  expected_output: Research findings
+
+database_task:
+  description: Query the database using SQL
+  expected_output: Database query results

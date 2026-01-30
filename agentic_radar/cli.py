@@ -175,7 +175,15 @@ def analyze_and_generate_report(
         output_file = os.path.join("report/html", filename)
     
     print(f"Analyzing {input_directory} for {framework} graphs")
-    graph = analyzer.analyze(input_directory)
+    # Get project root (current working directory)
+    project_root = os.getcwd()
+    # Only enable interactive mode for CrewAI (where custom tools are supported)
+    interactive = (framework == "crewai")
+    graph = analyzer.analyze(
+        root_directory=input_directory,
+        project_root=project_root,
+        interactive=interactive
+    )
 
     if len(graph.nodes) <= 2:  # Only start and end nodes are present
         print(

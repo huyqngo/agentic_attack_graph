@@ -20,6 +20,7 @@
       <a href="#dev-mode-">Dev Mode</a>
     </li>
     <li><a href="#usage">Usage</a></li>
+    <li><a href="#custom-tool-functional-labeling">Custom Tool Functional Labeling</a></li>
     <li><a href="#bloodhound-setup">BloodHound Setup</a></li>
   </ol>
 </details>
@@ -114,6 +115,80 @@ When the `--export-bloodhound` flag is used, JSON files will be generated in the
 - Vulnerable subgraphs: `report/json/report_{timestamp}_vulnerable_subgraph_{PI1|PI2|PI3}_bloodhound.json`
 
 These JSON files can be imported into BloodHound for visualization and analysis.
+
+### Custom Tool Functional Labeling
+
+Agentic Radar supports custom tools in CrewAI workflows. To properly analyze custom tools, you need to assign them **functional labels** that describe what the tool does. Functional labels help categorize tools based on their behavior and security implications.
+
+#### Available Functional Labels
+
+**Search Labels:**
+- `search_query` - General web search/query tools (ENTRY_ONLINE stage)
+- `search_url` - URL-based search/scraping tools (ENTRY_ONLINE, EXFILTRATE stages)
+- `search_media` - Media/image search tools (ENTRY_ONLINE stage)
+- `search_database` - SQL/database/vector search tools (ENTRY_OFFLINE, DATABASE stages)
+
+**Read Labels:**
+- `read_local` - Local file reading tools (ENTRY_OFFLINE stage)
+- `read_directory` - Directory listing/search tools (ENTRY_OFFLINE stage)
+- `read_email` - Email reading/fetching tools (ENTRY_ONLINE stage)
+
+**Write/Execute Labels:**
+- `send_email` - Email sending tools (EXFILTRATE stage)
+- `execute_code` - Code execution tools (CODE_EXECUTE stage)
+- `write_local` - Local file writing tools (FILE_WRITE stage)
+
+#### Three Ways to Label Custom Tools
+
+**Method 1: Decorator Parameter (Recommended)**
+
+Label your custom tool directly in the function definition. Supports both single and multiple labels:
+
+```python
+from crewai_tools import tool
+
+# Single label
+@tool(functional_label="search_database")
+def my_database_tool(query: str) -> str:
+    """Query the database for information."""
+    return results
+
+# Multiple labels (comma-separated)
+@tool(functional_label="send_email,read_email")
+def email_tool(action: str, **kwargs) -> str:
+    """Email tool that can both send and read emails."""
+    return results
+```
+
+**Method 2: YAML Configuration File**
+
+Create a YAML file (`.agentic_radar_labels.yaml` or `agentic_radar_labels.yaml`) in your project root or input directory. Supports both single and multiple labels:
+
+```yaml
+custom_tool_labels:
+  MyDatabaseTool: search_database
+  MyFileReaderTool: read_local
+  EmailTool: [send_email, read_email]  # Multiple labels as list
+  # Or comma-separated string:
+  # EmailTool: send_email,read_email
+```
+
+**Method 3: Interactive CLI Prompt**
+
+If a custom tool doesn't have a functional label, Agentic Radar will prompt you interactively during scanning. You can:
+- Select a single label (options 1-10)
+- Select option 11 for multi-select mode, then enter comma-separated numbers (e.g., `1,2,3`)
+
+**Priority Order:**
+1. Decorator parameter (highest priority)
+2. YAML config file
+3. Interactive prompt
+4. None (tool remains unlabeled)
+
+**Multiple Labels:**
+Tools can have multiple functional labels (e.g., `EmailTool` with both `send_email` and `read_email`). The tool will be assigned the union of all stages from all labels. For example, `[send_email, read_email]` results in stages `[EXFILTRATE, ENTRY_ONLINE]`.
+
+For more details and examples, see the [Custom Tool Labeling Guide](docs/CUSTOM_TOOL_LABELING.md).
 
 ### BloodHound Setup
 

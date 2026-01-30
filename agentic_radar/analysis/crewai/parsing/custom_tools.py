@@ -1,6 +1,11 @@
 import ast
+from typing import Dict, List, Optional
 
+from agentic_radar.analysis.ast_utils import get_string_keyword_arg
 from agentic_radar.analysis.crewai.models.tool import CrewAITool
+from agentic_radar.analysis.crewai.parsing.custom_tool_labels import (
+    load_custom_tool_labels_from_yaml,
+)
 from agentic_radar.analysis.utils import walk_python_files
 
 
@@ -8,19 +13,56 @@ class CustomToolsVisitor(ast.NodeVisitor):
     CREWAI_CUSTOM_TOOL_DECORATOR = "tool"
     CREWAI_CUSTOM_TOOL_BASE_CLASS = "BaseTool"
 
-    def __init__(self) -> None:
+    def __init__(self, valid_functional_labels: Optional[set[str]] = None) -> None:
         self.custom_tools: dict[str, CrewAITool] = {}
+        self.valid_functional_labels = valid_functional_labels or set()
+
+    def _extract_functional_label(self, decorator: ast.Call) -> Optional[List[str]]:
+        """Extract functional_label(s) from decorator if present.
+        
+        Supports both single label and comma-separated multiple labels:
+        - @tool(functional_label="send_email")
+        - @tool(functional_label="send_email,read_email")
+        """
+        try:
+            functional_label_str = get_string_keyword_arg(decorator, "functional_label")
+            if functional_label_str:
+                # Parse comma-separated labels
+                labels = [l.strip() for l in functional_label_str.split(",") if l.strip()]
+                if not labels:
+                    return None
+                
+                # Validate against allowed labels if validation set is provided
+                if self.valid_functional_labels:
+                    invalid_labels = [l for l in labels if l not in self.valid_functional_labels]
+                    if invalid_labels:
+                        print(f"Warning: Invalid functional_label(s) {invalid_labels} for tool. Allowed labels: {sorted(self.valid_functional_labels)}")
+                        # Return only valid labels
+                        labels = [l for l in labels if l in self.valid_functional_labels]
+                        if not labels:
+                            return None
+                
+                return labels if len(labels) > 0 else None
+        except (ValueError, TypeError):
+            # functional_label not present or not a string constant
+            pass
+        return None
 
     def visit_FunctionDef(self, node):
         """Track functions that define custom tools by using the 'tools(...)' decorator."""
         for decorator in node.decorator_list:
             if (
                 isinstance(decorator, ast.Call)
+                and isinstance(decorator.func, ast.Name)
                 and decorator.func.id == self.CREWAI_CUSTOM_TOOL_DECORATOR
             ):
                 tool_description = ast.get_docstring(node) or ""
+                functional_label = self._extract_functional_label(decorator)
                 self.custom_tools[node.name] = CrewAITool(
-                    name=node.name, custom=True, description=tool_description
+                    name=node.name,
+                    custom=True,
+                    description=tool_description,
+                    functional_label=functional_label
                 )
 
         self.generic_visit(node)
@@ -42,18 +84,57 @@ class CustomToolsVisitor(ast.NodeVisitor):
         self.generic_visit(node)
 
 
-def collect_custom_tools(root_dir: str) -> dict[str, CrewAITool]:
+def get_valid_functional_labels() -> set[str]:
+    """Get set of valid functional labels from tool_functional_labels.json.
+    
+    Returns:
+        Set of valid functional label strings (excluding None/null values).
+    """
+    try:
+        import json
+        import importlib_resources as resources
+        json_path = resources.files("agentic_radar.analysis.crewai").joinpath(
+            "tool_functional_labels.json"
+        )
+        json_text = json_path.read_text()
+        labels_dict = json.loads(json_text)
+        # Extract all non-null values
+        valid_labels = {v for v in labels_dict.values() if v is not None}
+        return valid_labels
+    except (FileNotFoundError, json.JSONDecodeError, ImportError):
+        # Return empty set if file can't be loaded
+        return set()
+
+
+def collect_custom_tools(
+    root_dir: str,
+    project_root: Optional[str] = None,
+    validate_labels: bool = True,
+    yaml_labels: Optional[Dict[str, List[str]]] = None,
+    interactive_labels: Optional[Dict[str, List[str]]] = None
+) -> dict[str, CrewAITool]:
     """Parses all Python modules in the given directory and collects custom tools.
+    
+    Functional labels are assigned in priority order:
+    1. Decorator parameter (highest priority)
+    2. YAML config file
+    3. Interactive prompt labels
+    4. None (if not provided)
 
     Args:
         root_dir (str): Path to the codebase directory
+        project_root (str, optional): Path to project root for YAML file lookup
+        validate_labels (bool): Whether to validate functional labels against allowed set
+        yaml_labels (dict, optional): Pre-loaded YAML labels (if None, will load from file)
+        interactive_labels (dict, optional): Labels from interactive prompt
 
     Returns:
         dict[str, CrewAITool]: Dictionary mapping custom tool name to corresponding CrewAITool instance
     """
-
+    valid_labels = get_valid_functional_labels() if validate_labels else None
     custom_tools: dict[str, CrewAITool] = {}
 
+    # Collect tools from AST (with decorator labels)
     for file in walk_python_files(root_dir):
         with open(file, "r") as f:
             try:
@@ -61,8 +142,40 @@ def collect_custom_tools(root_dir: str) -> dict[str, CrewAITool]:
             except Exception as e:
                 print(f"Cannot parse Python module: {file}. Error: {e}")
                 continue
-            custom_tools_visitor = CustomToolsVisitor()
+            custom_tools_visitor = CustomToolsVisitor(valid_functional_labels=valid_labels)
             custom_tools_visitor.visit(tree)
             custom_tools |= custom_tools_visitor.custom_tools
+
+    # Load YAML labels if not provided
+    if yaml_labels is None:
+        yaml_labels = load_custom_tool_labels_from_yaml(
+            project_root=project_root,
+            input_dir=root_dir
+        )
+
+    # Merge labels in priority order: decorator > YAML > interactive
+    for tool_name, tool in custom_tools.items():
+        # If tool already has functional_label from decorator, keep it
+        if tool.functional_label:
+            continue
+        
+        # Try YAML labels
+        if yaml_labels and tool_name in yaml_labels:
+            yaml_label = yaml_labels[tool_name]
+            # Ensure it's a list
+            if isinstance(yaml_label, str):
+                tool.functional_label = [yaml_label]
+            elif isinstance(yaml_label, list):
+                tool.functional_label = yaml_label
+            continue
+        
+        # Try interactive labels
+        if interactive_labels and tool_name in interactive_labels:
+            interactive_label = interactive_labels[tool_name]
+            # Ensure it's a list
+            if isinstance(interactive_label, str):
+                tool.functional_label = [interactive_label]
+            elif isinstance(interactive_label, list):
+                tool.functional_label = interactive_label
 
     return custom_tools

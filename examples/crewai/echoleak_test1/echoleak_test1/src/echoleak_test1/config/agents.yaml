@@ -1,0 +1,9 @@
+researcher:
+  role: Research Agent
+  goal: Research information using search and file reading tools
+  backstory: You are a research agent that uses search and file reading capabilities.
+
+scraper:
+  role: Web Scraper Agent
+  goal: Scrape content from websites
+  backstory: You are a web scraping agent that extracts content from URLs.

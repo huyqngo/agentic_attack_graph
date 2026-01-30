@@ -1,0 +1,7 @@
+research_task:
+  description: Research a topic and read relevant files
+  expected_output: Research findings and file contents
+
+execution_task:
+  description: Send an email and execute code
+  expected_output: Email confirmation and code execution results

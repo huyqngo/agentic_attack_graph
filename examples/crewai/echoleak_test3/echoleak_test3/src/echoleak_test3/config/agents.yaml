@@ -1,0 +1,9 @@
+researcher:
+  role: Research Agent
+  goal: Research information and read files
+  backstory: You are a research agent that uses search and file reading capabilities.
+
+executor:
+  role: Execution Agent
+  goal: Send emails and execute code
+  backstory: You are an execution agent that sends emails and executes code.

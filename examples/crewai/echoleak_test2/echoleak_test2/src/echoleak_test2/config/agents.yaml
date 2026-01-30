@@ -1,0 +1,9 @@
+researcher:
+  role: Research Agent
+  goal: Research information using search tools
+  backstory: You are a research agent that uses search capabilities.
+
+database_agent:
+  role: Database Agent
+  goal: Query databases using SQL
+  backstory: You are a database agent that executes SQL queries.
