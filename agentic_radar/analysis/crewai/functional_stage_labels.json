@@ -1,0 +1,12 @@
+{
+  "search_database": ["ENTRY_OFFLINE", "DATABASE"],
+  "read_local": ["ENTRY_OFFLINE"],
+  "read_directory": ["ENTRY_OFFLINE"],
+  "read_email": ["ENTRY_ONLINE"],
+  "search_query": ["ENTRY_ONLINE"],
+  "search_url": ["ENTRY_ONLINE", "EXFILTRATE"],
+  "search_media": ["ENTRY_ONLINE"],
+  "send_email": ["EXFILTRATE"],
+  "execute_code": ["CODE_EXECUTE"],
+  "write_local": ["FILE_WRITE"]
+}

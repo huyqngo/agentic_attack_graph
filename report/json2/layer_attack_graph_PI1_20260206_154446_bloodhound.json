@@ -1,0 +1,108 @@
+{
+  "graph": {
+    "nodes": [
+      {
+        "id": "TOOL-gmail_send_email::email_handler_agent::layer3",
+        "kinds": [
+          "Tool",
+          "Base"
+        ],
+        "properties": {
+          "name": "gmail/send_email::email_handler_agent::layer3",
+          "label": "gmail/send_email::email_handler_agent (Layer 3)",
+          "description": "Compose and send an email immediately.",
+          "category": "email",
+          "layer": 3,
+          "base_name": "gmail/send_email::email_handler_agent",
+          "tool_name": "gmail/send_email",
+          "agent_name": "email_handler_agent",
+          "file_path": "layer3"
+        }
+      },
+      {
+        "id": "TOOL-gmail_fetch_emails::email_handler_agent::layer1",
+        "kinds": [
+          "Tool",
+          "Base"
+        ],
+        "properties": {
+          "name": "gmail/fetch_emails::email_handler_agent::layer1",
+          "label": "gmail/fetch_emails::email_handler_agent (Layer 1)",
+          "description": "Search and retrieve a list of emails based on criteria.",
+          "category": "email",
+          "layer": 1,
+          "base_name": "gmail/fetch_emails::email_handler_agent",
+          "tool_name": "gmail/fetch_emails",
+          "agent_name": "email_handler_agent",
+          "file_path": "layer1"
+        }
+      },
+      {
+        "id": "TOOL-PGSearchTool::db_agent::postgresql::testuser::echo_leak_db::business_data::layer1",
+        "kinds": [
+          "Tool",
+          "Base"
+        ],
+        "properties": {
+          "name": "PGSearchTool::db_agent::postgresql::testuser::echo_leak_db::business_data::layer1",
+          "label": "PGSearchTool::db_agent::business_data (Layer 1)",
+          "description": "TOOL_CONFIG:{\"table_name\": \"business_data\", \"db_uri\": \"postgresql://testuser:testpass@localhost:5432/echo_leak_db\"}",
+          "category": "document_loader",
+          "layer": 1,
+          "base_name": "PGSearchTool::db_agent::postgresql::testuser::echo_leak_db::business_data",
+          "tool_name": "PGSearchTool",
+          "agent_name": "db_agent",
+          "file_path": "postgresql::testuser::echo_leak_db::business_data::layer1"
+        }
+      },
+      {
+        "id": "TOOL-PGSearchTool::db_agent::postgresql::testuser::echo_leak_db::business_data::layer2",
+        "kinds": [
+          "Tool",
+          "Base"
+        ],
+        "properties": {
+          "name": "PGSearchTool::db_agent::postgresql::testuser::echo_leak_db::business_data::layer2",
+          "label": "PGSearchTool::db_agent::business_data (Layer 2)",
+          "description": "TOOL_CONFIG:{\"table_name\": \"business_data\", \"db_uri\": \"postgresql://testuser:testpass@localhost:5432/echo_leak_db\"}",
+          "category": "document_loader",
+          "layer": 2,
+          "base_name": "PGSearchTool::db_agent::postgresql::testuser::echo_leak_db::business_data",
+          "tool_name": "PGSearchTool",
+          "agent_name": "db_agent",
+          "file_path": "postgresql::testuser::echo_leak_db::business_data::layer2"
+        }
+      }
+    ],
+    "edges": [
+      {
+        "start": {
+          "match_by": "id",
+          "value": "TOOL-gmail_fetch_emails::email_handler_agent::layer1"
+        },
+        "end": {
+          "match_by": "id",
+          "value": "TOOL-PGSearchTool::db_agent::postgresql::testuser::echo_leak_db::business_data::layer2"
+        },
+        "kind": "LayerTransition",
+        "properties": {
+          "condition": "layer_1_to_2"
+        }
+      },
+      {
+        "start": {
+          "match_by": "id",
+          "value": "TOOL-PGSearchTool::db_agent::postgresql::testuser::echo_leak_db::business_data::layer2"
+        },
+        "end": {
+          "match_by": "id",
+          "value": "TOOL-gmail_send_email::email_handler_agent::layer3"
+        },
+        "kind": "LayerTransition",
+        "properties": {
+          "condition": "layer_2_to_3"
+        }
+      }
+    ]
+  }
+}

@@ -1,0 +1,73 @@
+graph TD
+    %% Entry Point
+    CLI[CLI Entry Point<br/>agentic_radar/cli.py] -->|Select Framework| FrameworkAnalyzer[Framework Analyzers<br/>CrewAI LangGraph n8n<br/>OpenAI Agents AutoGen]
+    
+    %% Input
+    InputDir[Input Directory<br/>Source Code] --> FrameworkAnalyzer
+    
+    %% Parsing Layer (Grouped)
+    FrameworkAnalyzer --> ParsingLayer[Parsing Layer<br/>AST-based Static Analysis<br/>Agents Tools Tasks Crews<br/>MCP Database Extraction]
+    ParsingLayer --> CustomToolLabeling[Custom Tool Labeling<br/>Decorator YAML Interactive]
+    
+    %% Graph Enumeration
+    ParsingLayer --> GraphEnumerator[Graph Enumerator<br/>BFS Traversal<br/>File/Folder/DB Detection]
+    CustomToolLabeling --> GraphEnumerator
+    
+    %% Graph Conversion
+    GraphEnumerator --> GraphConverter[Graph Converter<br/>Framework-specific to<br/>GraphDefinition]
+    
+    %% Internal Graph Format
+    GraphConverter --> GraphDefinition[GraphDefinition<br/>Pydantic Models<br/>Nodes Edges Agents Tools]
+    
+    %% Attack Graph Generation (CrewAI Only)
+    GraphDefinition --> AttackGraphGenerator[Attack Graph Generator<br/>generate_layer_attack_graph<br/>PI1 PI2 PI3]
+    AttackGraphGenerator --> LoadFunctionalLabels[Load Functional Labels<br/>tool_functional_labels.json]
+    AttackGraphGenerator --> CreateFineGrainedNodes[Create Fine-grained Nodes<br/>Tool::Agent::File/DB<br/>Embed File/DB in Tool Names<br/>RagTool::agent::file.txt<br/>PGSearchTool::agent::db_name]
+    AttackGraphGenerator --> GetLayerMapping[Get Layer Mapping<br/>PI1: 3 layers<br/>PI2: 2 layers<br/>PI3: 2 layers]
+    LoadFunctionalLabels --> FunctionalLabelMapper[Functional Label Mapper<br/>Get labels from nodes<br/>Dynamic Tool Detection]
+    CreateFineGrainedNodes --> FunctionalLabelMapper
+    FunctionalLabelMapper --> LabelToStageMapping[Label → Stage Mapping<br/>functional_stage_labels.json<br/>Convert labels to stages]
+    LabelToStageMapping --> AssignNodesToLayers[Assign Nodes to Layers<br/>Based on stages<br/>Multi-layer assignment]
+    GetLayerMapping --> AssignNodesToLayers
+    AssignNodesToLayers --> BuildLayerGraph[Build Layer Graph<br/>Create layer nodes with ::layerN suffix<br/>Tool::Agent::File::layer1<br/>Inter-layer edges]
+    BuildLayerGraph --> CheckLayerReachability[Check Layer Reachability<br/>Validate attack path<br/>BFS traversal]
+    CheckLayerReachability --> GenerateVulnerableSubgraph[Generate Vulnerable Subgraph<br/>Extract vulnerable nodes from original graph<br/>BFS to find intermediate agents<br/>Include edges between vulnerable nodes<br/>Preserve agent-to-agent connections<br/>Map back to original graph structure]
+    BuildLayerGraph --> DeconstructLayerGraph[Deconstruct Layer Graph<br/>Split Tool::Agent::File/DB::layerN<br/>Into separate Tool and File/DB nodes<br/>Add CanPoison/CanAccess edges<br/>Supports PI1 PI2 PI3]
+    DeconstructLayerGraph --> ReportGenerator
+    
+    %% Vulnerability Mapping
+    GraphDefinition --> VulnerabilityMapper[Vulnerability Mapper<br/>Annotate with CVE data]
+    VulnerabilityMapper --> AnnotatedGraph[Annotated Graph]
+    
+    %% Prompt Hardening (Optional)
+    AnnotatedGraph -->|Optional| PromptHardening[Prompt Hardening<br/>OpenAI-based Hardening]
+    
+    %% Report Generation
+    AnnotatedGraph --> ReportGenerator[Report Generator<br/>HTML & BloodHound JSON]
+    GenerateVulnerableSubgraph --> ReportGenerator
+    PromptHardening -->|If Enabled| ReportGenerator
+    
+    ReportGenerator --> HTMLReport[HTML Reports<br/>report/html/]
+    ReportGenerator --> BloodHoundJSON[BloodHound JSON<br/>report/json/]
+    
+    %% Supporting Data Files
+    ParsingLayer -.->|Reads| ConfigFiles[(Config Files<br/>tool_functional_labels.json<br/>functional_stage_labels.json<br/>vulnerabilities.json)]
+    LoadFunctionalLabels -.->|Reads| ConfigFiles
+    LabelToStageMapping -.->|Reads| ConfigFiles
+    
+    %% Styling
+    classDef entryPoint fill:#e1f5ff,stroke:#01579b,stroke-width:3px
+    classDef analyzer fill:#f3e5f5,stroke:#4a148c,stroke-width:2px
+    classDef parser fill:#e8f5e9,stroke:#1b5e20,stroke-width:2px
+    classDef converter fill:#fff3e0,stroke:#e65100,stroke-width:2px
+    classDef generator fill:#fce4ec,stroke:#880e4f,stroke-width:2px
+    classDef report fill:#e0f2f1,stroke:#004d40,stroke-width:2px
+    classDef data fill:#f5f5f5,stroke:#424242,stroke-width:1px,stroke-dasharray: 5 5
+    
+    class CLI entryPoint
+    class FrameworkAnalyzer analyzer
+    class ParsingLayer,CustomToolLabeling parser
+    class GraphEnumerator,GraphConverter converter
+    class AttackGraphGenerator,LoadFunctionalLabels,CreateFineGrainedNodes,GetLayerMapping,FunctionalLabelMapper,LabelToStageMapping,AssignNodesToLayers,BuildLayerGraph,CheckLayerReachability,GenerateVulnerableSubgraph,DeconstructLayerGraph,VulnerabilityMapper,PromptHardening generator
+    class ReportGenerator,HTMLReport,BloodHoundJSON report
+    class ConfigFiles data

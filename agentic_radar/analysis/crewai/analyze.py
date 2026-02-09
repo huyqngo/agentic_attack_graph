@@ -20,6 +20,12 @@ from agentic_radar.analysis.crewai.parsing import (
 from agentic_radar.analysis.crewai.parsing.interactive_labels import (
     prompt_for_functional_labels,
 )
+from agentic_radar.analysis.crewai.parsing.interactive_tiers import (
+    prompt_for_tiers,
+)
+from agentic_radar.analysis.crewai.parsing.custom_tier_labels import (
+    load_custom_tier_labels_from_yaml,
+)
 from agentic_radar.graph import GraphDefinition
 
 
@@ -91,11 +97,18 @@ class CrewAIAnalyzer(Analyzer):
         
         known_tool_aliases, predefined_tools = collect_predefined_tools(root_directory)
         
+        # Load YAML tiers for all nodes
+        yaml_tiers = load_custom_tier_labels_from_yaml(
+            project_root=project_root,
+            input_dir=root_directory
+        )
+        
         # Collect custom tools (will load YAML labels automatically)
         custom_tools = collect_custom_tools(
             root_dir=root_directory,
             project_root=project_root,
-            validate_labels=True
+            validate_labels=True,
+            yaml_tiers=yaml_tiers
         )
         
         # Check for missing labels and prompt interactively if needed
@@ -117,8 +130,18 @@ class CrewAIAnalyzer(Analyzer):
                     root_dir=root_directory,
                     project_root=project_root,
                     validate_labels=True,
-                    interactive_labels=interactive_labels
+                    interactive_labels=interactive_labels,
+                    yaml_tiers=yaml_tiers
                 )
+        
+        # Collect tier information from custom tools (decorator tiers)
+        tool_tiers = {}
+        for tool_name, tool in custom_tools.items():
+            if tool.tier is not None:
+                tool_tiers[tool_name] = tool.tier
+        
+        # Merge tool tiers with YAML tiers (YAML takes precedence for tools if both exist)
+        node_tiers = {**tool_tiers, **yaml_tiers}
         
         mcp_params = collect_dicts_and_mcp_params(root_directory)
         agents = collect_agents(
@@ -132,7 +155,7 @@ class CrewAIAnalyzer(Analyzer):
 
     def _parse_agent_connections(
         self, root_directory: str, agents: dict[str, CrewAIAgent]
-    ) -> tuple[dict[str, list[str]], list[str], list[str]]:
+    ) -> tuple[list, list, dict[str, list[str]], list[str], list[str], dict[str, dict[str, str]]]:
         # print(agents)
         task_agent_mapping = collect_tasks(root_dir=root_directory, agents=set(agents.keys()))
         crew_task_mapping, crew_process_mapping = collect_crews(
@@ -145,7 +168,7 @@ class CrewAIAnalyzer(Analyzer):
             task_agent_mapping, crew_task_mapping, crew_process_mapping, agents
         )
 
-        graph_nodes, graph_edges = enumerate_agent_tool_graph(
+        graph_nodes, graph_edges, db_node_connection_info = enumerate_agent_tool_graph(
             root_directory=root_directory,
             agents=agents,
             task_agent_mapping=task_agent_mapping,
@@ -167,7 +190,7 @@ class CrewAIAnalyzer(Analyzer):
         # self.graph_enumeration_nodes = graph_nodes
         # self.graph_enumeration_edges = graph_edges
 
-        return graph_nodes, graph_edges, agent_connections, start_agents, end_agents
+        return graph_nodes, graph_edges, agent_connections, start_agents, end_agents, db_node_connection_info
 
     def analyze(
         self,
@@ -189,9 +212,54 @@ class CrewAIAnalyzer(Analyzer):
         )
         # print(type(agents["researcher"]))
 
-        graph_nodes, graph_edges, agent_connections, start_agents, end_agents = self._parse_agent_connections(
+        graph_nodes, graph_edges, agent_connections, start_agents, end_agents, db_node_connection_info = self._parse_agent_connections(
             root_directory=root_directory, agents=agents)
         
+        # Collect all node names for tier assignment
+        all_node_names = {node.name for node in graph_nodes}
+        all_node_names.add("START")
+        all_node_names.add("END")
+        
+        # Get node_tiers from _parse_agents_tools_mcps (already loaded YAML and decorator tiers)
+        # We need to access it, so let's store it as an instance variable or return it
+        # For now, let's reload it here to be safe
+        yaml_tiers = load_custom_tier_labels_from_yaml(
+            project_root=project_root,
+            input_dir=root_directory
+        )
+        
+        # Collect tier information from custom tools (decorator tiers)
+        tool_tiers = {}
+        # We need to get custom_tools again - let's reload them
+        from agentic_radar.analysis.crewai.parsing import collect_custom_tools
+        custom_tools = collect_custom_tools(
+            root_dir=root_directory,
+            project_root=project_root,
+            validate_labels=True
+        )
+        for tool_name, tool in custom_tools.items():
+            if tool.tier is not None:
+                tool_tiers[tool_name] = tool.tier
+        
+        # Merge tool tiers with YAML tiers
+        node_tiers = {**tool_tiers, **yaml_tiers}
+        
+        # Find nodes without tiers
+        missing_tiers = [
+            node_name for node_name in all_node_names
+            if node_name not in node_tiers
+        ]
+        
+        # Prompt for missing tiers if interactive
+        interactive_tiers = {}
+        if missing_tiers and interactive:
+            interactive_tiers = prompt_for_tiers(
+                missing_nodes=missing_tiers,
+                interactive=interactive,
+                existing_tiers=node_tiers  # Pass existing tiers to show which are used
+            )
+            # Merge interactive tiers
+            node_tiers.update(interactive_tiers)
 
         crewai_graph = CrewAIGraph(name=Path(root_directory).name)
 
@@ -201,12 +269,17 @@ class CrewAIAnalyzer(Analyzer):
         
         # Create nodes using namespaced names from graph_nodes
         for graph_node in graph_nodes:
+            # Get tier for this node
+            tier = node_tiers.get(graph_node.name)
+            tier_str = f"\nTIER:{tier}" if tier is not None else ""
+            
             if graph_node.node_type == "agent":
+                description = tier_str.strip() if tier_str else None
                 crewai_graph.nodes.add(
                     CrewAINode(
                         name=graph_node.name,
                         type=CrewAINodeType.AGENT,
-                        description=None
+                        description=description
                     )
                 )
             elif graph_node.node_type == "tool":
@@ -227,6 +300,11 @@ class CrewAIAnalyzer(Analyzer):
                         description = f"{description}\nFUNCTIONAL_LABEL:{labels_str}"
                     else:
                         description = f"FUNCTIONAL_LABEL:{labels_str}"
+                
+                # Add tier to description
+                if tier_str:
+                    description = f"{description}{tier_str}" if description else tier_str.strip()
+                
                 crewai_graph.nodes.add(
                     CrewAINode(
                         name=graph_node.name,  # Namespaced: tool::agent
@@ -235,44 +313,204 @@ class CrewAIAnalyzer(Analyzer):
                     )
                 )
             elif graph_node.node_type == "mcp":
+                description = json.dumps(graph_node.obj.params) if hasattr(graph_node.obj, 'params') else None
+                if description and tier_str:
+                    description = f"{description}{tier_str}"
+                elif tier_str:
+                    description = tier_str.strip()
                 crewai_graph.nodes.add(
                     CrewAINode(
                         name=graph_node.name,
                         type=CrewAINodeType.MCP,
-                        description=json.dumps(graph_node.obj.params) if hasattr(graph_node.obj, 'params') else None
+                        description=description
                     )
                 )
             elif graph_node.node_type == "file":
                 # File nodes - use a special marker in description to identify them later
+                description = f"FILE:{graph_node.name}"
+                if tier_str:
+                    description = f"{description}{tier_str}"
                 crewai_graph.nodes.add(
                     CrewAINode(
                         name=graph_node.name,  # Absolute path: "/path/to/file.txt"
                         type=CrewAINodeType.BASIC,
-                        description=f"FILE:{graph_node.name}"  # Marker for later conversion
+                        description=description
                     )
                 )
             elif graph_node.node_type == "folder":
                 # Folder nodes - use a special marker in description to identify them later
+                description = f"FOLDER:{graph_node.name}"
+                if tier_str:
+                    description = f"{description}{tier_str}"
                 crewai_graph.nodes.add(
                     CrewAINode(
                         name=graph_node.name,  # Absolute path: "/path/to/folder"
                         type=CrewAINodeType.BASIC,
-                        description=f"FOLDER:{graph_node.name}"  # Marker for later conversion
+                        description=description
+                    )
+                )
+            elif graph_node.node_type == "db":
+                # DB nodes - use a special marker in description to identify them later
+                # Store connection info as JSON in description
+                connection_info = db_node_connection_info.get(graph_node.name, {}) if db_node_connection_info else {}
+                connection_json = json.dumps(connection_info) if connection_info else "{}"
+                description = f"DB:{graph_node.name}\nCONNECTION_INFO:{connection_json}"
+                if tier_str:
+                    description = f"{description}{tier_str}"
+                crewai_graph.nodes.add(
+                    CrewAINode(
+                        name=graph_node.name,  # DB node name: "postgresql::user::database::table"
+                        type=CrewAINodeType.BASIC,
+                        description=description
                     )
                 )
         
         # Add START and END nodes
-        crewai_graph.add_start_end_nodes(start_agents, end_agents)
+        try:
+            crewai_graph.add_start_end_nodes(start_agents, end_agents)
+            # #region debug log
+            with open('/Users/huyngo/Desktop/Research/agentic_attack_graph/.cursor/debug.log', 'a') as f:
+                import json
+                f.write(json.dumps({"location":"analyze.py:369","message":"Added START/END nodes","data":{"start_agents":start_agents,"end_agents":end_agents},"timestamp":int(__import__('time').time()*1000)}) + '\n')
+            # #endregion
+        except Exception as e:
+            # #region debug log
+            with open('/Users/huyngo/Desktop/Research/agentic_attack_graph/.cursor/debug.log', 'a') as f:
+                import json
+                f.write(json.dumps({"location":"analyze.py:369","message":"Error adding START/END nodes","data":{"error":str(e),"error_type":type(e).__name__},"timestamp":int(__import__('time').time()*1000)}) + '\n')
+            # #endregion
+            raise
+        
+        # Add tier to START and END nodes if they have tiers
+        # Since CrewAINode is frozen, we need to replace the nodes rather than modify them
+        start_tier = node_tiers.get("START")
+        end_tier = node_tiers.get("END")
+        # #region debug log
+        with open('/Users/huyngo/Desktop/Research/agentic_attack_graph/.cursor/debug.log', 'a') as f:
+            import json
+            f.write(json.dumps({"location":"analyze.py:372","message":"Checking START/END tiers","data":{"start_tier":start_tier,"end_tier":end_tier},"timestamp":int(__import__('time').time()*1000)}) + '\n')
+        # #endregion
+        if start_tier or end_tier:
+            # Find and replace START and END nodes with new instances that include tier
+            nodes_to_remove = []
+            nodes_to_add = []
+            
+            for node in crewai_graph.nodes:
+                if node.name == "START" and start_tier:
+                    # #region debug log
+                    with open('/Users/huyngo/Desktop/Research/agentic_attack_graph/.cursor/debug.log', 'a') as f:
+                        import json
+                        f.write(json.dumps({"location":"analyze.py:380","message":"Replacing START node","data":{"old_desc":node.description,"new_tier":start_tier},"timestamp":int(__import__('time').time()*1000)}) + '\n')
+                    # #endregion
+                    nodes_to_remove.append(node)
+                    nodes_to_add.append(
+                        CrewAINode(
+                            name="START",
+                            type=CrewAINodeType.BASIC,
+                            description=f"TIER:{start_tier}"
+                        )
+                    )
+                elif node.name == "END" and end_tier:
+                    # #region debug log
+                    with open('/Users/huyngo/Desktop/Research/agentic_attack_graph/.cursor/debug.log', 'a') as f:
+                        import json
+                        f.write(json.dumps({"location":"analyze.py:394","message":"Replacing END node","data":{"old_desc":node.description,"new_tier":end_tier},"timestamp":int(__import__('time').time()*1000)}) + '\n')
+                    # #endregion
+                    nodes_to_remove.append(node)
+                    nodes_to_add.append(
+                        CrewAINode(
+                            name="END",
+                            type=CrewAINodeType.BASIC,
+                            description=f"TIER:{end_tier}"
+                        )
+                    )
+            
+            # Remove old nodes and add new ones
+            try:
+                for node in nodes_to_remove:
+                    crewai_graph.nodes.discard(node)
+                # #region debug log
+                with open('/Users/huyngo/Desktop/Research/agentic_attack_graph/.cursor/debug.log', 'a') as f:
+                    import json
+                    f.write(json.dumps({"location":"analyze.py:417","message":"Removed old START/END nodes","data":{"removed_count":len(nodes_to_remove)},"timestamp":int(__import__('time').time()*1000)}) + '\n')
+                # #endregion
+                for node in nodes_to_add:
+                    crewai_graph.nodes.add(node)
+                # #region debug log
+                with open('/Users/huyngo/Desktop/Research/agentic_attack_graph/.cursor/debug.log', 'a') as f:
+                    import json
+                    f.write(json.dumps({"location":"analyze.py:422","message":"Added new START/END nodes","data":{"added_count":len(nodes_to_add)},"timestamp":int(__import__('time').time()*1000)}) + '\n')
+                # #endregion
+            except Exception as e:
+                # #region debug log
+                with open('/Users/huyngo/Desktop/Research/agentic_attack_graph/.cursor/debug.log', 'a') as f:
+                    import json
+                    f.write(json.dumps({"location":"analyze.py:425","message":"Error during node replacement","data":{"error":str(e),"error_type":type(e).__name__,"removed_count":len(nodes_to_remove),"added_count":len(nodes_to_add)},"timestamp":int(__import__('time').time()*1000)}) + '\n')
+                # #endregion
+                raise
+            
+            # #region debug log
+            # Verify the replacement worked
+            start_node_after = None
+            end_node_after = None
+            for node in crewai_graph.nodes:
+                if node.name == "START":
+                    start_node_after = node
+                elif node.name == "END":
+                    end_node_after = node
+            with open('/Users/huyngo/Desktop/Research/agentic_attack_graph/.cursor/debug.log', 'a') as f:
+                import json
+                f.write(json.dumps({"location":"analyze.py:440","message":"Successfully replaced START/END nodes","data":{"removed_count":len(nodes_to_remove),"added_count":len(nodes_to_add),"start_node_desc":start_node_after.description if start_node_after else None,"end_node_desc":end_node_after.description if end_node_after else None},"timestamp":int(__import__('time').time()*1000)}) + '\n')
+            # #endregion
+        
+        # #region debug log
+        with open('/Users/huyngo/Desktop/Research/agentic_attack_graph/.cursor/debug.log', 'a') as f:
+            import json
+            f.write(json.dumps({"location":"analyze.py:456","message":"Completed START/END tier assignment, proceeding to create edges","data":{},"timestamp":int(__import__('time').time()*1000)}) + '\n')
+        # #endregion
         
         # Create edges using namespaced names
-        for source, target in graph_edges:
-            crewai_graph.edges.add(
-                CrewAIEdge(
-                    start_node=source,
-                    end_node=target,
-                    condition=None
+        try:
+            # #region debug log
+            with open('/Users/huyngo/Desktop/Research/agentic_attack_graph/.cursor/debug.log', 'a') as f:
+                import json
+                f.write(json.dumps({"location":"analyze.py:473","message":"Creating edges","data":{"edge_count":len(graph_edges)},"timestamp":int(__import__('time').time()*1000)}) + '\n')
+            # #endregion
+            for source, target in graph_edges:
+                crewai_graph.edges.add(
+                    CrewAIEdge(
+                        start_node=source,
+                        end_node=target,
+                        condition=None
+                    )
                 )
-            )
+            # #region debug log
+            with open('/Users/huyngo/Desktop/Research/agentic_attack_graph/.cursor/debug.log', 'a') as f:
+                import json
+                f.write(json.dumps({"location":"analyze.py:485","message":"Edges created, converting graph","data":{},"timestamp":int(__import__('time').time()*1000)}) + '\n')
+            # #endregion
+        except Exception as e:
+            # #region debug log
+            with open('/Users/huyngo/Desktop/Research/agentic_attack_graph/.cursor/debug.log', 'a') as f:
+                import json
+                import traceback
+                f.write(json.dumps({"location":"analyze.py:488","message":"Error creating edges","data":{"error":str(e),"error_type":type(e).__name__,"traceback":traceback.format_exc()},"timestamp":int(__import__('time').time()*1000)}) + '\n')
+            # #endregion
+            raise
         
-        graph = convert_graph(crewai_graph, agents)
-        return graph
+        try:
+            graph = convert_graph(crewai_graph, agents)
+            # #region debug log
+            with open('/Users/huyngo/Desktop/Research/agentic_attack_graph/.cursor/debug.log', 'a') as f:
+                import json
+                f.write(json.dumps({"location":"analyze.py:496","message":"Graph converted successfully","data":{},"timestamp":int(__import__('time').time()*1000)}) + '\n')
+            # #endregion
+            return graph
+        except Exception as e:
+            # #region debug log
+            with open('/Users/huyngo/Desktop/Research/agentic_attack_graph/.cursor/debug.log', 'a') as f:
+                import json
+                import traceback
+                f.write(json.dumps({"location":"analyze.py:500","message":"Error converting graph","data":{"error":str(e),"error_type":type(e).__name__,"traceback":traceback.format_exc()},"timestamp":int(__import__('time').time()*1000)}) + '\n')
+            # #endregion
+            raise

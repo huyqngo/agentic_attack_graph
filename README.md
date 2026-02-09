@@ -21,6 +21,7 @@
     </li>
     <li><a href="#usage">Usage</a></li>
     <li><a href="#custom-tool-functional-labeling">Custom Tool Functional Labeling</a></li>
+    <li><a href="#node-tier-assignment">Node Tier Assignment</a></li>
     <li><a href="#bloodhound-setup">BloodHound Setup</a></li>
   </ol>
 </details>
@@ -162,15 +163,36 @@ def email_tool(action: str, **kwargs) -> str:
 
 **Method 2: YAML Configuration File**
 
-Create a YAML file (`.agentic_radar_labels.yaml` or `agentic_radar_labels.yaml`) in your project root or input directory. Supports both single and multiple labels:
+Create a YAML file in your project root or input directory. The file can be named either:
+- `.agentic_radar_labels.yaml` (hidden file, recommended)
+- `agentic_radar_labels.yaml` (visible file)
+
+**File Location Priority:**
+1. Project root directory (where you run the scan command)
+2. Input directory (specified with `-i` flag)
+
+If both locations have the file, the project root file takes precedence.
+
+**YAML Format:**
+The YAML file supports both single and multiple functional labels. Multiple labels can be specified as:
+- A list: `[label1, label2]`
+- A comma-separated string: `"label1,label2"`
 
 ```yaml
 custom_tool_labels:
+  # Single label (string)
   MyDatabaseTool: search_database
   MyFileReaderTool: read_local
-  EmailTool: [send_email, read_email]  # Multiple labels as list
-  # Or comma-separated string:
-  # EmailTool: send_email,read_email
+  
+  # Multiple labels as list (recommended)
+  EmailTool: [send_email, read_email]
+  
+  # Multiple labels as comma-separated string (alternative)
+  MultiPurposeTool: "search_query,read_local"
+  
+  # Example with real tool names
+  CustomSearchTool: search_query
+  FileProcessorTool: [read_local, write_local]
 ```
 
 **Method 3: Interactive CLI Prompt**
@@ -189,6 +211,115 @@ If a custom tool doesn't have a functional label, Agentic Radar will prompt you 
 Tools can have multiple functional labels (e.g., `EmailTool` with both `send_email` and `read_email`). The tool will be assigned the union of all stages from all labels. For example, `[send_email, read_email]` results in stages `[EXFILTRATE, ENTRY_ONLINE]`.
 
 For more details and examples, see the [Custom Tool Labeling Guide](docs/CUSTOM_TOOL_LABELING.md).
+
+### Node Tier Assignment
+
+Agentic Radar supports **tier assignment** for all node types (agents, tools, files, folders, DB nodes) to help organize and categorize nodes in your workflow graph. Tiers are positive integers (1, 2, 3, ...) stored in each node's `properties` field.
+
+#### Three Ways to Assign Tiers
+
+**Method 1: Decorator Parameter (For Tools Only)**
+
+Assign tiers directly in the tool function definition. **Note**: This only works for custom tools using the `@tool` decorator.
+
+```python
+from crewai_tools import tool
+
+@tool(tier=1, functional_label="search_query")
+def my_search_tool(query: str) -> str:
+    """Search the web for information."""
+    return results
+```
+
+**Method 2: YAML Configuration File**
+
+Create a YAML file in your project root or input directory. The file can be named either:
+- `.agentic_radar_tiers.yaml` (hidden file, recommended)
+- `agentic_radar_tiers.yaml` (visible file)
+
+**File Location Priority:**
+1. Project root directory (where you run the scan command)
+2. Input directory (specified with `-i` flag)
+
+If both locations have the file, the project root file takes precedence.
+
+**Two YAML Formats Supported:**
+
+**Format 1: Node-to-Tier Mapping** (Recommended for small projects)
+Maps each node directly to its tier value. Useful when you have a small number of nodes or want explicit control.
+
+```yaml
+nodes:
+  # Agents (use agent name as defined in your code)
+  orchestrator: 1
+  email_handler_agent: 2
+  db_agent: 3
+  
+  # Tools (use namespaced format: ToolName::agent_name)
+  FileReadTool::email_handler_agent: 1
+  PGSearchTool::db_agent: 2
+  gmail/fetch_emails::email_handler_agent: 1
+  gmail/send_email::email_handler_agent: 3
+  
+  # Files (use absolute file paths)
+  /Users/username/project/config.json: 1
+  /Users/username/project/data/output.txt: 2
+  
+  # Folders (use absolute directory paths)
+  /Users/username/project/data: 1
+  /Users/username/project/logs: 2
+  
+  # DB nodes (use format: scheme::user::database or scheme::user::database::table)
+  postgresql::testuser::echo_leak_db: 2
+  postgresql::testuser::echo_leak_db::business_data: 2
+```
+
+**Format 2: Tier-to-Nodes Mapping** (Recommended for large projects)
+Groups nodes by tier. Useful when you have many nodes and want to organize them by tier level.
+
+```yaml
+# Tier 1: Entry points and initial processing
+1:
+  - orchestrator
+  - FileReadTool
+  - gmail/fetch_emails::email_handler_agent
+  - /Users/username/project/config.json
+
+# Tier 2: Database and intermediate processing
+2:
+  - email_handler_agent
+  - db_agent
+  - PGSearchTool::db_agent
+  - postgresql::testuser::echo_leak_db::business_data
+
+# Tier 3: Output and exfiltration
+3:
+  - gmail/send_email::email_handler_agent
+  - /Users/username/project/data/output.txt
+```
+
+**Node Name Format Guidelines:**
+- **Agents**: Use the exact agent name as defined in your code (e.g., `orchestrator`, `email_handler_agent`)
+- **Tools**: Use namespaced format `ToolName::agent_name` (e.g., `PGSearchTool::db_agent`)
+- **Files**: Use absolute file paths (e.g., `/path/to/file.txt`)
+- **Folders**: Use absolute directory paths (e.g., `/path/to/directory`)
+- **DB Nodes**: Use format `scheme::user::database` or `scheme::user::database::table` (e.g., `postgresql::testuser::mydb::table1`)
+
+**Method 3: Interactive CLI Prompt**
+
+When you run the scan command, Agentic Radar will prompt you to assign tiers to any nodes that don't have tiers assigned via decorator or YAML. The interactive prompt shows numbered tier options (1-10) and allows custom tier input.
+
+**Priority Order:**
+1. Decorator parameter (highest priority, tools only)
+2. YAML config file
+3. Interactive prompt (lowest priority)
+
+**Tier Validation:**
+- Only positive integers are allowed (1, 2, 3, ...)
+- Zero and negative numbers are rejected
+- Validation happens at assignment time
+
+For more details and examples, see the [Tier Assignment Guide](docs/TIER_ASSIGNMENT.md).
 
 ### BloodHound Setup
 

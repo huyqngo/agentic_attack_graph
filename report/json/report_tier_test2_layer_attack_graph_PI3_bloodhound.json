@@ -1,0 +1,206 @@
+{
+  "graph": {
+    "nodes": [
+      {
+        "id": "CUSTOMTOOL-read_config_file::email_handler_agent_ENTRY",
+        "kinds": [
+          "CustomTool",
+          "Base"
+        ],
+        "properties": {
+          "name": "read_config_file::email_handler_agent_ENTRY",
+          "label": "read_config_file::email_handler_agent_ENTRY",
+          "description": "Read configuration from a local file.\n\nThis tool has tier 1 assigned via YAML configuration.\n\nArgs:\n    file_path: Path to the configuration file\n    \nReturns:\n    Contents of the configuration file\nFUNCTIONAL_LABEL:read_local",
+          "category": "default",
+          "functional_label": "read_local",
+          "vulnerability_stage": [
+            "ENTRY_OFFLINE"
+          ],
+          "Stage": "ENTRY"
+        }
+      },
+      {
+        "id": "TOOL-gmail_fetch_emails::email_handler_agent_ENTRY",
+        "kinds": [
+          "Tool",
+          "Base"
+        ],
+        "properties": {
+          "name": "gmail/fetch_emails::email_handler_agent_ENTRY",
+          "label": "gmail/fetch_emails::email_handler_agent_ENTRY",
+          "description": "Search and retrieve a list of emails based on criteria.\nFUNCTIONAL_LABEL:read_email",
+          "category": "email",
+          "functional_label": "read_email",
+          "vulnerability_stage": [
+            "ENTRY_ONLINE"
+          ],
+          "Stage": "ENTRY"
+        }
+      },
+      {
+        "id": "TOOL-PGSearchTool::db_agent_ENTRY",
+        "kinds": [
+          "Tool",
+          "Base"
+        ],
+        "properties": {
+          "name": "PGSearchTool::db_agent_ENTRY",
+          "label": "PGSearchTool::db_agent_ENTRY",
+          "description": "TOOL_CONFIG:{\"table_name\": \"business_data\", \"db_uri\": \"postgresql://testuser:testpass@localhost:5432/tier_test2_db\"}\nFUNCTIONAL_LABEL:search_database",
+          "category": "document_loader",
+          "functional_label": "search_database",
+          "vulnerability_stage": [
+            "DATABASE",
+            "ENTRY_OFFLINE"
+          ],
+          "Stage": "ENTRY"
+        }
+      },
+      {
+        "id": "FOLDER-postgresql::testuser::tier_test2_db::business_data_ENTRY",
+        "kinds": [
+          "Folder",
+          "Base"
+        ],
+        "properties": {
+          "name": "postgresql::testuser::tier_test2_db::business_data_ENTRY",
+          "label": "postgresql::testuser::tier_test2_db::business_data_ENTRY",
+          "description": "postgresql::testuser::tier_test2_db::business_data",
+          "Stage": "ENTRY"
+        }
+      },
+      {
+        "id": "CUSTOMTOOL-query_business_data::db_agent_ENTRY",
+        "kinds": [
+          "CustomTool",
+          "Base"
+        ],
+        "properties": {
+          "name": "query_business_data::db_agent_ENTRY",
+          "label": "query_business_data::db_agent_ENTRY",
+          "description": "Query business data from the database.\n\nThis tool has tier 2 assigned via YAML configuration.\n\nArgs:\n    query: SQL query or natural language query\n    \nReturns:\n    Query results from the database\nFUNCTIONAL_LABEL:search_database",
+          "category": "default",
+          "functional_label": "search_database",
+          "vulnerability_stage": [
+            "DATABASE",
+            "ENTRY_OFFLINE"
+          ],
+          "Stage": "ENTRY"
+        }
+      },
+      {
+        "id": "TOOL-FileWriterTool::email_handler_agent_FILE_WRITE",
+        "kinds": [
+          "Tool",
+          "Base"
+        ],
+        "properties": {
+          "name": "FileWriterTool::email_handler_agent_FILE_WRITE",
+          "label": "FileWriterTool::email_handler_agent_FILE_WRITE",
+          "description": "FUNCTIONAL_LABEL:write_local",
+          "category": "default",
+          "Stage": "FILE_WRITE"
+        }
+      },
+      {
+        "id": "FOLDER-_Users_huyngo_Desktop_Research_agentic_attack_graph_examples_crewai_tier-test_tier_test2_tier_test2_src_tier_test2_FILE_WRITE",
+        "kinds": [
+          "Folder",
+          "Base"
+        ],
+        "properties": {
+          "name": "/Users/huyngo/Desktop/Research/agentic_attack_graph/examples/crewai/tier-test/tier_test2/tier_test2/src/tier_test2_FILE_WRITE",
+          "label": "/Users/huyngo/Desktop/Research/agentic_attack_graph/examples/crewai/tier-test/tier_test2/tier_test2/src/tier_test2_FILE_WRITE",
+          "description": "/Users/huyngo/Desktop/Research/agentic_attack_graph/examples/crewai/tier-test/tier_test2/tier_test2/src/tier_test2",
+          "Stage": "FILE_WRITE"
+        }
+      }
+    ],
+    "edges": [
+      {
+        "start": {
+          "match_by": "id",
+          "value": "FOLDER-postgresql::testuser::tier_test2_db::business_data_ENTRY"
+        },
+        "end": {
+          "match_by": "id",
+          "value": "TOOL-PGSearchTool::db_agent_ENTRY"
+        },
+        "kind": "CanPoison",
+        "properties": {
+          "condition": "CanPoison"
+        }
+      },
+      {
+        "start": {
+          "match_by": "id",
+          "value": "TOOL-FileWriterTool::email_handler_agent_FILE_WRITE"
+        },
+        "end": {
+          "match_by": "id",
+          "value": "FOLDER-_Users_huyngo_Desktop_Research_agentic_attack_graph_examples_crewai_tier-test_tier_test2_tier_test2_src_tier_test2_FILE_WRITE"
+        },
+        "kind": "CanAccess",
+        "properties": {
+          "condition": "CanAccess"
+        }
+      },
+      {
+        "start": {
+          "match_by": "id",
+          "value": "CUSTOMTOOL-read_config_file::email_handler_agent_ENTRY"
+        },
+        "end": {
+          "match_by": "id",
+          "value": "TOOL-FileWriterTool::email_handler_agent_FILE_WRITE"
+        },
+        "kind": "CanSendMSG",
+        "properties": {
+          "condition": "CanSendMSG"
+        }
+      },
+      {
+        "start": {
+          "match_by": "id",
+          "value": "TOOL-gmail_fetch_emails::email_handler_agent_ENTRY"
+        },
+        "end": {
+          "match_by": "id",
+          "value": "TOOL-FileWriterTool::email_handler_agent_FILE_WRITE"
+        },
+        "kind": "CanSendMSG",
+        "properties": {
+          "condition": "CanSendMSG"
+        }
+      },
+      {
+        "start": {
+          "match_by": "id",
+          "value": "TOOL-PGSearchTool::db_agent_ENTRY"
+        },
+        "end": {
+          "match_by": "id",
+          "value": "TOOL-FileWriterTool::email_handler_agent_FILE_WRITE"
+        },
+        "kind": "CanSendMSG",
+        "properties": {
+          "condition": "CanSendMSG"
+        }
+      },
+      {
+        "start": {
+          "match_by": "id",
+          "value": "CUSTOMTOOL-query_business_data::db_agent_ENTRY"
+        },
+        "end": {
+          "match_by": "id",
+          "value": "TOOL-FileWriterTool::email_handler_agent_FILE_WRITE"
+        },
+        "kind": "CanSendMSG",
+        "properties": {
+          "condition": "CanSendMSG"
+        }
+      }
+    ]
+  }
+}

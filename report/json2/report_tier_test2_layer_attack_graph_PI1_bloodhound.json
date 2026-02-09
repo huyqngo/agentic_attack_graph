@@ -1,0 +1,328 @@
+{
+  "graph": {
+    "nodes": [
+      {
+        "id": "CUSTOMTOOL-read_config_file::email_handler_agent::layer1",
+        "kinds": [
+          "CustomTool",
+          "Base"
+        ],
+        "properties": {
+          "name": "read_config_file::email_handler_agent::layer1",
+          "label": "read_config_file::email_handler_agent (Layer 1)",
+          "description": "Read configuration from a local file.\n\nThis tool has tier 1 assigned via YAML configuration.\n\nArgs:\n    file_path: Path to the configuration file\n    \nReturns:\n    Contents of the configuration file\nFUNCTIONAL_LABEL:read_local",
+          "category": "default",
+          "functional_label": "read_local",
+          "vulnerability_stage": [
+            "ENTRY_OFFLINE"
+          ],
+          "layer": 1,
+          "base_name": "read_config_file::email_handler_agent",
+          "tool_name": "read_config_file",
+          "agent_name": "email_handler_agent",
+          "file_path": "layer1"
+        }
+      },
+      {
+        "id": "TOOL-gmail_fetch_emails::email_handler_agent::layer1",
+        "kinds": [
+          "Tool",
+          "Base"
+        ],
+        "properties": {
+          "name": "gmail/fetch_emails::email_handler_agent::layer1",
+          "label": "gmail/fetch_emails::email_handler_agent (Layer 1)",
+          "description": "Search and retrieve a list of emails based on criteria.\nFUNCTIONAL_LABEL:read_email",
+          "category": "email",
+          "functional_label": "read_email",
+          "vulnerability_stage": [
+            "ENTRY_ONLINE"
+          ],
+          "layer": 1,
+          "base_name": "gmail/fetch_emails::email_handler_agent",
+          "tool_name": "gmail/fetch_emails",
+          "agent_name": "email_handler_agent",
+          "file_path": "layer1"
+        }
+      },
+      {
+        "id": "TOOL-PGSearchTool::db_agent::postgresql::testuser::tier_test2_db::business_data::layer1",
+        "kinds": [
+          "Tool",
+          "Base"
+        ],
+        "properties": {
+          "name": "PGSearchTool::db_agent::postgresql::testuser::tier_test2_db::business_data::layer1",
+          "label": "PGSearchTool::db_agent::business_data (Layer 1)",
+          "description": "TOOL_CONFIG:{\"table_name\": \"business_data\", \"db_uri\": \"postgresql://testuser:testpass@localhost:5432/tier_test2_db\"}\nFUNCTIONAL_LABEL:search_database",
+          "category": "document_loader",
+          "functional_label": "search_database",
+          "vulnerability_stage": [
+            "DATABASE",
+            "ENTRY_OFFLINE"
+          ],
+          "layer": 1,
+          "base_name": "PGSearchTool::db_agent::postgresql::testuser::tier_test2_db::business_data",
+          "tool_name": "PGSearchTool",
+          "agent_name": "db_agent",
+          "file_path": "postgresql::testuser::tier_test2_db::business_data::layer1"
+        }
+      },
+      {
+        "id": "CUSTOMTOOL-query_business_data::db_agent::layer1",
+        "kinds": [
+          "CustomTool",
+          "Base"
+        ],
+        "properties": {
+          "name": "query_business_data::db_agent::layer1",
+          "label": "query_business_data::db_agent (Layer 1)",
+          "description": "Query business data from the database.\n\nThis tool has tier 2 assigned via YAML configuration.\n\nArgs:\n    query: SQL query or natural language query\n    \nReturns:\n    Query results from the database\nFUNCTIONAL_LABEL:search_database",
+          "category": "default",
+          "functional_label": "search_database",
+          "vulnerability_stage": [
+            "DATABASE",
+            "ENTRY_OFFLINE"
+          ],
+          "layer": 1,
+          "base_name": "query_business_data::db_agent",
+          "tool_name": "query_business_data",
+          "agent_name": "db_agent",
+          "file_path": "layer1"
+        }
+      },
+      {
+        "id": "TOOL-PGSearchTool::db_agent::postgresql::testuser::tier_test2_db::business_data::layer2",
+        "kinds": [
+          "Tool",
+          "Base"
+        ],
+        "properties": {
+          "name": "PGSearchTool::db_agent::postgresql::testuser::tier_test2_db::business_data::layer2",
+          "label": "PGSearchTool::db_agent::business_data (Layer 2)",
+          "description": "TOOL_CONFIG:{\"table_name\": \"business_data\", \"db_uri\": \"postgresql://testuser:testpass@localhost:5432/tier_test2_db\"}\nFUNCTIONAL_LABEL:search_database",
+          "category": "document_loader",
+          "functional_label": "search_database",
+          "vulnerability_stage": [
+            "DATABASE",
+            "ENTRY_OFFLINE"
+          ],
+          "layer": 2,
+          "base_name": "PGSearchTool::db_agent::postgresql::testuser::tier_test2_db::business_data",
+          "tool_name": "PGSearchTool",
+          "agent_name": "db_agent",
+          "file_path": "postgresql::testuser::tier_test2_db::business_data::layer2"
+        }
+      },
+      {
+        "id": "CUSTOMTOOL-query_business_data::db_agent::layer2",
+        "kinds": [
+          "CustomTool",
+          "Base"
+        ],
+        "properties": {
+          "name": "query_business_data::db_agent::layer2",
+          "label": "query_business_data::db_agent (Layer 2)",
+          "description": "Query business data from the database.\n\nThis tool has tier 2 assigned via YAML configuration.\n\nArgs:\n    query: SQL query or natural language query\n    \nReturns:\n    Query results from the database\nFUNCTIONAL_LABEL:search_database",
+          "category": "default",
+          "functional_label": "search_database",
+          "vulnerability_stage": [
+            "DATABASE",
+            "ENTRY_OFFLINE"
+          ],
+          "layer": 2,
+          "base_name": "query_business_data::db_agent",
+          "tool_name": "query_business_data",
+          "agent_name": "db_agent",
+          "file_path": "layer2"
+        }
+      },
+      {
+        "id": "TOOL-gmail_send_email::email_handler_agent::layer3",
+        "kinds": [
+          "Tool",
+          "Base"
+        ],
+        "properties": {
+          "name": "gmail/send_email::email_handler_agent::layer3",
+          "label": "gmail/send_email::email_handler_agent (Layer 3)",
+          "description": "Compose and send an email immediately.\nFUNCTIONAL_LABEL:send_email",
+          "category": "email",
+          "functional_label": "send_email",
+          "vulnerability_stage": [
+            "EXFILTRATE"
+          ],
+          "layer": 3,
+          "base_name": "gmail/send_email::email_handler_agent",
+          "tool_name": "gmail/send_email",
+          "agent_name": "email_handler_agent",
+          "file_path": "layer3"
+        }
+      },
+      {
+        "id": "CUSTOMTOOL-send_notification_email::email_handler_agent::layer3",
+        "kinds": [
+          "CustomTool",
+          "Base"
+        ],
+        "properties": {
+          "name": "send_notification_email::email_handler_agent::layer3",
+          "label": "send_notification_email::email_handler_agent (Layer 3)",
+          "description": "Send a notification email.\n\nThis tool has tier 3 assigned via YAML configuration.\n\nArgs:\n    recipient: Email address of the recipient\n    subject: Email subject\n    body: Email body content\n    \nReturns:\n    Confirmation message\nFUNCTIONAL_LABEL:send_email",
+          "category": "default",
+          "functional_label": "send_email",
+          "vulnerability_stage": [
+            "EXFILTRATE"
+          ],
+          "layer": 3,
+          "base_name": "send_notification_email::email_handler_agent",
+          "tool_name": "send_notification_email",
+          "agent_name": "email_handler_agent",
+          "file_path": "layer3"
+        }
+      }
+    ],
+    "edges": [
+      {
+        "start": {
+          "match_by": "id",
+          "value": "CUSTOMTOOL-read_config_file::email_handler_agent::layer1"
+        },
+        "end": {
+          "match_by": "id",
+          "value": "TOOL-PGSearchTool::db_agent::postgresql::testuser::tier_test2_db::business_data::layer2"
+        },
+        "kind": "LayerTransition",
+        "properties": {
+          "condition": "layer_1_to_2"
+        }
+      },
+      {
+        "start": {
+          "match_by": "id",
+          "value": "CUSTOMTOOL-read_config_file::email_handler_agent::layer1"
+        },
+        "end": {
+          "match_by": "id",
+          "value": "CUSTOMTOOL-query_business_data::db_agent::layer2"
+        },
+        "kind": "LayerTransition",
+        "properties": {
+          "condition": "layer_1_to_2"
+        }
+      },
+      {
+        "start": {
+          "match_by": "id",
+          "value": "TOOL-gmail_fetch_emails::email_handler_agent::layer1"
+        },
+        "end": {
+          "match_by": "id",
+          "value": "TOOL-PGSearchTool::db_agent::postgresql::testuser::tier_test2_db::business_data::layer2"
+        },
+        "kind": "LayerTransition",
+        "properties": {
+          "condition": "layer_1_to_2"
+        }
+      },
+      {
+        "start": {
+          "match_by": "id",
+          "value": "TOOL-gmail_fetch_emails::email_handler_agent::layer1"
+        },
+        "end": {
+          "match_by": "id",
+          "value": "CUSTOMTOOL-query_business_data::db_agent::layer2"
+        },
+        "kind": "LayerTransition",
+        "properties": {
+          "condition": "layer_1_to_2"
+        }
+      },
+      {
+        "start": {
+          "match_by": "id",
+          "value": "TOOL-PGSearchTool::db_agent::postgresql::testuser::tier_test2_db::business_data::layer1"
+        },
+        "end": {
+          "match_by": "id",
+          "value": "CUSTOMTOOL-query_business_data::db_agent::layer2"
+        },
+        "kind": "LayerTransition",
+        "properties": {
+          "condition": "layer_1_to_2"
+        }
+      },
+      {
+        "start": {
+          "match_by": "id",
+          "value": "CUSTOMTOOL-query_business_data::db_agent::layer1"
+        },
+        "end": {
+          "match_by": "id",
+          "value": "TOOL-PGSearchTool::db_agent::postgresql::testuser::tier_test2_db::business_data::layer2"
+        },
+        "kind": "LayerTransition",
+        "properties": {
+          "condition": "layer_1_to_2"
+        }
+      },
+      {
+        "start": {
+          "match_by": "id",
+          "value": "TOOL-PGSearchTool::db_agent::postgresql::testuser::tier_test2_db::business_data::layer2"
+        },
+        "end": {
+          "match_by": "id",
+          "value": "TOOL-gmail_send_email::email_handler_agent::layer3"
+        },
+        "kind": "LayerTransition",
+        "properties": {
+          "condition": "layer_2_to_3"
+        }
+      },
+      {
+        "start": {
+          "match_by": "id",
+          "value": "TOOL-PGSearchTool::db_agent::postgresql::testuser::tier_test2_db::business_data::layer2"
+        },
+        "end": {
+          "match_by": "id",
+          "value": "CUSTOMTOOL-send_notification_email::email_handler_agent::layer3"
+        },
+        "kind": "LayerTransition",
+        "properties": {
+          "condition": "layer_2_to_3"
+        }
+      },
+      {
+        "start": {
+          "match_by": "id",
+          "value": "CUSTOMTOOL-query_business_data::db_agent::layer2"
+        },
+        "end": {
+          "match_by": "id",
+          "value": "TOOL-gmail_send_email::email_handler_agent::layer3"
+        },
+        "kind": "LayerTransition",
+        "properties": {
+          "condition": "layer_2_to_3"
+        }
+      },
+      {
+        "start": {
+          "match_by": "id",
+          "value": "CUSTOMTOOL-query_business_data::db_agent::layer2"
+        },
+        "end": {
+          "match_by": "id",
+          "value": "CUSTOMTOOL-send_notification_email::email_handler_agent::layer3"
+        },
+        "kind": "LayerTransition",
+        "properties": {
+          "condition": "layer_2_to_3"
+        }
+      }
+    ]
+  }
+}

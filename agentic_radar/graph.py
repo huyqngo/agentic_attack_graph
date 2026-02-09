@@ -12,6 +12,7 @@ class NodeType(Enum):
     MCP_SERVER = "mcp_server"
     FILE = "file"
     FOLDER = "folder"
+    DB = "db"
     DEFAULT = "default"
 
     def __str__(self) -> str:
@@ -45,6 +46,7 @@ class NodeDefinition(BaseModel):
     label: Optional[str] = None
     category: Optional[ToolType] = None
     vulnerabilities: List[VulnerabilityDefinition] = Field(default_factory=list)
+    properties: Optional[Dict[str, str]] = None
 
 
 class EdgeDefinition(BaseModel):

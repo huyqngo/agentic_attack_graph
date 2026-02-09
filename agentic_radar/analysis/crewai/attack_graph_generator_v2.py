@@ -58,89 +58,43 @@ class LayerAttackGraphResult:
     layer_attack_graph: Optional[GraphDefinition]  # The bipartite/tripartite layer graph
     vulnerable_subgraph: Optional[GraphDefinition]  # The vulnerable part of original workflow
     message: str
+    vulnerable_layer_node_names: Optional[Set[str]] = None  # Layer-namespaced node names that form complete attack chain
 
 
 # ============================================================================
-# Step 1: Load Vulnerability Stages
+# Step 1: Load Functional Label -> Stage Mapping
 # ============================================================================
 
-def load_vulnerability_stages() -> Dict[str, List[str]]:
-    """Load tool vulnerability stage mappings from JSON.
-    
-    The JSON file can contain either:
-    - Single stage: "ToolName": "STAGE_NAME"
-    - Multiple stages: "ToolName": ["STAGE1", "STAGE2", ...]
+def load_functional_stage_labels() -> Dict[str, List[str]]:
+    """Load functional label -> vulnerability stage mappings from JSON.
     
     Returns:
-        Dictionary mapping tool names to list of vulnerability stages.
-        A tool can have multiple stages (e.g., RagTool: [ENTRY_OFFLINE, DATABASE]).
+        Dictionary mapping functional labels to list of stages.
         Returns empty dict if file cannot be loaded.
     """
     try:
         json_path = resources.files("agentic_radar.analysis.crewai").joinpath(
-            "tool_vul_stage.json"
+            "functional_stage_labels.json"
         )
         json_text = json_path.read_text()
-        stage_mapping = json.loads(json_text)
-        
-        # Convert to multi-stage format (normalize to always be a list)
-        multi_stage_mapping: Dict[str, List[str]] = {}
-        
-        for tool_name, stage_value in stage_mapping.items():
+        mapping = json.loads(json_text)
+
+        normalized: Dict[str, List[str]] = {}
+        for label, stage_value in mapping.items():
             if isinstance(stage_value, list):
-                # Already a list of stages
-                # Filter out DEFAULT stages
-                stages = [s for s in stage_value if s != STAGE_DEFAULT]
-                multi_stage_mapping[tool_name] = stages
+                normalized[str(label)] = [str(s) for s in stage_value if s is not None]
             elif isinstance(stage_value, str):
-                # Single stage string - convert to list
-                if stage_value != STAGE_DEFAULT:
-                    multi_stage_mapping[tool_name] = [stage_value]
-                else:
-                    multi_stage_mapping[tool_name] = []
+                normalized[str(label)] = [stage_value]
             else:
-                # Unknown format, skip
-                print(f"Warning: Unknown stage format for {tool_name}: {stage_value}")
-                multi_stage_mapping[tool_name] = []
-        
-        return multi_stage_mapping
+                print(f"Warning: Unknown stage format for functional label {label}: {stage_value}")
+                normalized[str(label)] = []
+        return normalized
     except (FileNotFoundError, json.JSONDecodeError) as e:
-        print(f"Warning: Error loading tool_vul_stage.json: {e}")
+        print(f"Warning: Error loading functional_stage_labels.json: {e}")
         return {}
 
 
-def get_tool_stages(
-    tool_name: str,
-    stage_mapping: Dict[str, List[str]],
-    functional_label_mapping: Optional[Dict[str, str]] = None
-) -> List[str]:
-    """Get all stages for a tool.
-    
-    First tries to get stages from functional label mapping (for consistency),
-    then falls back to direct stage mapping from tool_vul_stage.json.
-    
-    Args:
-        tool_name: Base tool name (without ::agent suffix)
-        stage_mapping: Stage mapping dictionary from tool_vul_stage.json
-        functional_label_mapping: Optional functional label mapping dictionary
-    
-    Returns:
-        List of stages for this tool
-    """
-    # First try to get stages from functional label (for both custom and predefined tools)
-    if functional_label_mapping:
-        functional_label = functional_label_mapping.get(tool_name)
-        if functional_label:
-            # Handle both single string (predefined tools) and list (custom tools)
-            if isinstance(functional_label, list):
-                stages_from_label = get_stages_from_functional_labels(functional_label)
-            else:
-                stages_from_label = get_stages_from_functional_label(functional_label)
-            if stages_from_label:
-                return stages_from_label
-    
-    # Fall back to direct stage mapping
-    return stage_mapping.get(tool_name, [])
+_FUNCTIONAL_STAGE_LABELS_CACHE: Optional[Dict[str, List[str]]] = None
 
 
 def get_stages_from_functional_label(functional_label: Optional[str]) -> List[str]:
@@ -158,20 +112,12 @@ def get_stages_from_functional_label(functional_label: Optional[str]) -> List[st
     """
     if not functional_label:
         return []
-    
-    functional_to_stages = {
-        "search_database": [STAGE_ENTRY_OFFLINE, STAGE_DATABASE],
-        "read_local": [STAGE_ENTRY_OFFLINE],
-        "read_directory": [STAGE_ENTRY_OFFLINE],
-        "read_email": [STAGE_ENTRY_ONLINE],
-        "search_query": [STAGE_ENTRY_ONLINE],
-        "search_url": [STAGE_ENTRY_ONLINE, STAGE_EXFILTRATE],
-        "search_media": [STAGE_ENTRY_ONLINE],
-        "send_email": [STAGE_EXFILTRATE],
-        "execute_code": [STAGE_CODE_EXECUTE],
-        "write_local": [STAGE_FILE_WRITE],
-    }
-    return functional_to_stages.get(functional_label, [])
+
+    global _FUNCTIONAL_STAGE_LABELS_CACHE
+    if _FUNCTIONAL_STAGE_LABELS_CACHE is None:
+        _FUNCTIONAL_STAGE_LABELS_CACHE = load_functional_stage_labels()
+
+    return _FUNCTIONAL_STAGE_LABELS_CACHE.get(functional_label, [])
 
 
 def get_stages_from_functional_labels(functional_labels: List[str]) -> List[str]:
@@ -305,7 +251,6 @@ def get_tool_functional_label(
 
 def get_tool_stages_for_node(
     node: NodeDefinition,
-    stage_mapping: Dict[str, List[str]],
     functional_label_mapping: Optional[Dict[str, str]] = None
 ) -> List[str]:
     """Get stages for a tool node, using functional labels if available.
@@ -313,16 +258,14 @@ def get_tool_stages_for_node(
     Priority:
     1. Functional label from node description (custom tools)
     2. Functional label from predefined tool mapping
-    3. Direct stage mapping from tool_vul_stage.json
-    4. Dynamic tool config override (for URL-based tools)
+    3. Dynamic tool config override (for URL-based tools)
     
     Args:
         node: Node definition
-        stage_mapping: Stage mapping dictionary from tool_vul_stage.json
         functional_label_mapping: Optional functional label mapping dictionary
     
     Returns:
-        List of stages for this tool
+        List of stages for this tool. Returns [] if the tool has no functional label.
     """
     base_tool_name = extract_base_tool_name(node.name)
     
@@ -351,18 +294,9 @@ def get_tool_stages_for_node(
                     # Fixed scenario: URL parameter provided -> search_query -> ENTRY_ONLINE only
                     return [STAGE_ENTRY_ONLINE]
             return stages_from_labels
-    
-    # Fall back to direct stage mapping
-    stages = get_tool_stages(base_tool_name, stage_mapping, functional_label_mapping)
-    
-    # Check for dynamic tool config override
-    config_key = TOOL_CONFIG_KEYS.get(base_tool_name)
-    if config_key:
-        config = _parse_tool_config(node.description)
-        if config.get(config_key):
-            return [STAGE_ENTRY_ONLINE]
-    
-    return stages
+
+    # No functional label -> no stages (no fallback)
+    return []
 
 
 # ============================================================================
@@ -411,6 +345,21 @@ def extract_file_from_tool_name(namespaced_name: str) -> Optional[str]:
     return None
 
 
+def extract_database_from_tool_name(namespaced_name: str) -> Optional[str]:
+    """Extract database node name from fine-grained tool name.
+    
+    Args:
+        namespaced_name: Tool name in format "ToolName::agent_name::db_node_name"
+    
+    Returns:
+        DB node name if present, None otherwise
+    """
+    parts = namespaced_name.split("::")
+    if len(parts) >= 3:
+        return "::".join(parts[2:])  # Handle DB names that might contain ::
+    return None
+
+
 def get_direct_file_associations(graph: GraphDefinition) -> Dict[str, List[str]]:
     """Get direct file/folder associations for tools (1-layer depth only).
     
@@ -452,9 +401,44 @@ def get_direct_file_associations(graph: GraphDefinition) -> Dict[str, List[str]]
     return dict(tool_to_files)
 
 
+def get_direct_database_associations(graph: GraphDefinition) -> Dict[str, List[str]]:
+    """Get direct database associations for tools (1-layer depth only).
+    
+    For each tool, find DB nodes that are directly connected (depth=1).
+    
+    Args:
+        graph: Original workflow graph
+    
+    Returns:
+        Dictionary mapping tool_name -> list of directly connected DB node names
+    """
+    tool_to_databases: Dict[str, List[str]] = defaultdict(list)
+    
+    # Build adjacency list
+    edges_by_node: Dict[str, Set[str]] = defaultdict(set)
+    for edge in graph.edges:
+        edges_by_node[edge.start].add(edge.end)
+    
+    # Find tools and their direct DB neighbors
+    tool_nodes = {node.name: node for node in graph.nodes 
+                  if node.node_type in (NodeType.TOOL, NodeType.CUSTOM_TOOL)}
+    
+    db_nodes = {node.name: node for node in graph.nodes 
+                if node.node_type == NodeType.DB}
+    
+    for tool_name, tool_node in tool_nodes.items():
+        # Get direct neighbors (depth=1 only)
+        neighbors = edges_by_node.get(tool_name, set())
+        for neighbor in neighbors:
+            if neighbor in db_nodes:
+                # Only add directly connected DB nodes
+                tool_to_databases[tool_name].append(neighbor)
+    
+    return dict(tool_to_databases)
+
+
 def create_fine_grained_nodes(
     graph: GraphDefinition,
-    stage_mapping: Dict[str, List[str]]
 ) -> Tuple[Dict[str, NodeDefinition], Dict[str, Set[str]]]:
     """Create fine-grained nodes for tools with file associations.
     
@@ -464,7 +448,6 @@ def create_fine_grained_nodes(
     
     Args:
         graph: Original workflow graph
-        stage_mapping: Tool to stages mapping
     
     Returns:
         Tuple of:
@@ -474,8 +457,9 @@ def create_fine_grained_nodes(
     fine_grained_nodes: Dict[str, NodeDefinition] = {}
     tool_to_fine_grained: Dict[str, Set[str]] = defaultdict(set)
     
-    # Get direct file associations
+    # Get direct file and database associations
     tool_file_associations = get_direct_file_associations(graph)
+    tool_database_associations = get_direct_database_associations(graph)
     
     # Process each tool node
     for node in graph.nodes:
@@ -488,26 +472,45 @@ def create_fine_grained_nodes(
         
         # Get file associations for this tool
         associated_files = tool_file_associations.get(tool_name, [])
+        # Get database associations for this tool
+        associated_databases = tool_database_associations.get(tool_name, [])
         
-        if associated_files:
-            # Create fine-grained nodes for each file
-            for file_path in associated_files:
-                fine_grained_name = f"{base_tool_name}::{agent_name}::{file_path}"
-                
-                # Create new node
-                fine_grained_node = NodeDefinition(
-                    node_type=node.node_type,
-                    name=fine_grained_name,
-                    description=node.description,
-                    label=f"{base_tool_name}::{agent_name}::{file_path.split('/')[-1]}",  # Use filename only
-                    category=node.category,
-                    vulnerabilities=node.vulnerabilities,
-                )
-                
-                fine_grained_nodes[fine_grained_name] = fine_grained_node
-                tool_to_fine_grained[tool_name].add(fine_grained_name)
-        else:
-            # No file associations, use tool as-is
+        # Create fine-grained nodes for each file
+        for file_path in associated_files:
+            fine_grained_name = f"{base_tool_name}::{agent_name}::{file_path}"
+            
+            # Create new node
+            fine_grained_node = NodeDefinition(
+                node_type=node.node_type,
+                name=fine_grained_name,
+                description=node.description,
+                label=f"{base_tool_name}::{agent_name}::{file_path.split('/')[-1]}",  # Use filename only
+                category=node.category,
+                vulnerabilities=node.vulnerabilities,
+            )
+            
+            fine_grained_nodes[fine_grained_name] = fine_grained_node
+            tool_to_fine_grained[tool_name].add(fine_grained_name)
+        
+        # Create fine-grained nodes for each database
+        for db_node_name in associated_databases:
+            fine_grained_name = f"{base_tool_name}::{agent_name}::{db_node_name}"
+            
+            # Create new node
+            fine_grained_node = NodeDefinition(
+                node_type=node.node_type,
+                name=fine_grained_name,
+                description=node.description,
+                label=f"{base_tool_name}::{agent_name}::{db_node_name.split('::')[-1]}",  # Use last part of DB name
+                category=node.category,
+                vulnerabilities=node.vulnerabilities,
+            )
+            
+            fine_grained_nodes[fine_grained_name] = fine_grained_node
+            tool_to_fine_grained[tool_name].add(fine_grained_name)
+        
+        # If no file or database associations, use tool as-is
+        if not associated_files and not associated_databases:
             fine_grained_nodes[tool_name] = node
             tool_to_fine_grained[tool_name].add(tool_name)
     
@@ -549,7 +552,6 @@ def get_layer_mapping(attack_type: AttackType) -> Dict[int, Set[str]]:
 
 def assign_nodes_to_layers(
     fine_grained_nodes: Dict[str, NodeDefinition],
-    stage_mapping: Dict[str, List[str]],
     layer_mapping: Dict[int, Set[str]],
     functional_label_mapping: Optional[Dict[str, str]] = None
 ) -> Dict[int, Set[str]]:
@@ -559,7 +561,6 @@ def assign_nodes_to_layers(
     
     Args:
         fine_grained_nodes: Dictionary of fine-grained nodes
-        stage_mapping: Tool to stages mapping
         layer_mapping: Layer to stages mapping
         functional_label_mapping: Optional functional label mapping dictionary
     
@@ -569,7 +570,7 @@ def assign_nodes_to_layers(
     layer_nodes: Dict[int, Set[str]] = defaultdict(set)
     
     for node_name, node in fine_grained_nodes.items():
-        tool_stages = get_tool_stages_for_node(node, stage_mapping, functional_label_mapping)
+        tool_stages = get_tool_stages_for_node(node, functional_label_mapping)
         
         # Assign node to all layers that match its stages
         for layer_num, layer_stages in layer_mapping.items():
@@ -836,7 +837,7 @@ def generate_vulnerable_subgraph(
     layer_graph: GraphDefinition,
     layer_nodes: Dict[int, Set[str]],
     layer_node_to_original: Dict[str, str]
-) -> GraphDefinition:
+) -> Tuple[GraphDefinition, Set[str]]:
     """Generate vulnerable subgraph from layer attack graph.
     
     The vulnerable subgraph is the part of the original workflow graph that
@@ -849,17 +850,23 @@ def generate_vulnerable_subgraph(
         original_graph: Original workflow graph
         layer_graph: Layer attack graph
         layer_nodes: Dictionary mapping layer -> set of node names
+        layer_node_to_original: Mapping from layer-namespaced node names to original fine-grained node names
     
     Returns:
-        Vulnerable subgraph
+        Tuple of:
+        - Vulnerable subgraph
+        - Set of vulnerable layer-namespaced node names (e.g., "Tool::Agent::File::layer1")
     """
     if not layer_nodes:
-        return GraphDefinition(
-            name=f"{original_graph.name}_vulnerable_subgraph",
-            nodes=[],
-            edges=[],
-            agents=[],
-            tools=[],
+        return (
+            GraphDefinition(
+                name=f"{original_graph.name}_vulnerable_subgraph",
+                nodes=[],
+                edges=[],
+                agents=[],
+                tools=[],
+            ),
+            set()  # Empty vulnerable layer node names
         )
     
     layer_numbers = sorted(layer_nodes.keys())
@@ -934,6 +941,11 @@ def generate_vulnerable_subgraph(
         if file_path:
             # Add the file/folder node itself
             vulnerable_node_names.add(file_path)
+        
+        db_node_name = extract_database_from_tool_name(fine_grained_name)
+        if db_node_name:
+            # Add the DB node itself
+            vulnerable_node_names.add(db_node_name)
     
     # 2. Extract original tool names (without file suffix) and their agents
     vulnerable_tool_names: Set[str] = set()
@@ -981,9 +993,24 @@ def generate_vulnerable_subgraph(
         
         # Check if this agent connects vulnerable agents
         neighbors = agent_edges.get(current_agent, set())
+        
         for neighbor in neighbors:
+            # Add neighbor if:
+            # 1. It's already in vulnerable_agents or all_vulnerable_agents, OR
+            # 2. Current agent is vulnerable AND neighbor connects to other vulnerable agents
+            should_add = False
             if neighbor in vulnerable_agents or neighbor in all_vulnerable_agents:
-                # This agent is part of the vulnerable path
+                should_add = True
+            elif current_agent in vulnerable_agents or current_agent in all_vulnerable_agents:
+                # Current agent is vulnerable - check if neighbor connects to other vulnerable agents
+                neighbor_neighbors = agent_edges.get(neighbor, set())
+                # Check if neighbor has any connections to vulnerable agents (other than current)
+                for nn in neighbor_neighbors:
+                    if nn != current_agent and (nn in vulnerable_agents or nn in all_vulnerable_agents):
+                        should_add = True
+                        break
+            
+            if should_add:
                 if neighbor not in all_vulnerable_agents:
                     all_vulnerable_agents.add(neighbor)
                     vulnerable_node_names.add(neighbor)
@@ -1006,25 +1033,34 @@ def generate_vulnerable_subgraph(
             vulnerable_subgraph_edges.append(edge)
     
     # 5. Add agent-to-agent edges between vulnerable agents
-    for agent1 in all_vulnerable_agents:
-        for agent2 in all_vulnerable_agents:
-            if agent1 != agent2:
-                # Check if there's an A2A edge in original graph
-                a2a_edge = next(
-                    (e for e in original_graph.edges 
-                     if (e.start == agent1 and e.end == agent2) or 
-                        (e.start == agent2 and e.end == agent1)),
-                    None
-                )
-                if a2a_edge and a2a_edge not in vulnerable_subgraph_edges:
-                    vulnerable_subgraph_edges.append(a2a_edge)
+    # Use tuple-based comparison to avoid duplicates
+    existing_edge_tuples = {(e.start, e.end, e.condition) for e in vulnerable_subgraph_edges}
     
-    return GraphDefinition(
-        name=f"{original_graph.name}_vulnerable_subgraph",
-        nodes=vulnerable_subgraph_nodes,
-        edges=vulnerable_subgraph_edges,
-        agents=[a for a in original_graph.agents if a.name in all_vulnerable_agents],
-        tools=[t for t in original_graph.tools if t.name in vulnerable_tool_names],
+    # Identify agent nodes in the original graph
+    agent_node_names = {n.name for n in original_graph.nodes if n.node_type == NodeType.AGENT}
+    
+    # Iterate through all edges to find agent-to-agent edges between vulnerable agents
+    for edge in original_graph.edges:
+        # Check if this is an agent-to-agent edge
+        is_agent_edge = edge.start in agent_node_names and edge.end in agent_node_names
+        both_vulnerable = edge.start in all_vulnerable_agents and edge.end in all_vulnerable_agents
+        
+        if is_agent_edge and both_vulnerable:
+            # Both agents are vulnerable - add the edge if not already present
+            edge_tuple = (edge.start, edge.end, edge.condition)
+            if edge_tuple not in existing_edge_tuples:
+                vulnerable_subgraph_edges.append(edge)
+                existing_edge_tuples.add(edge_tuple)
+    
+    return (
+        GraphDefinition(
+            name=f"{original_graph.name}_vulnerable_subgraph",
+            nodes=vulnerable_subgraph_nodes,
+            edges=vulnerable_subgraph_edges,
+            agents=[a for a in original_graph.agents if a.name in all_vulnerable_agents],
+            tools=[t for t in original_graph.tools if t.name in vulnerable_tool_names],
+        ),
+        vulnerable_layer_nodes  # Return vulnerable layer-namespaced node names
     )
 
 
@@ -1049,16 +1085,14 @@ def generate_layer_attack_graph(
     print(f"Generating {attack_type.value} Layer Attack Graph")
     print(f"{'=' * 80}\n")
     
-    # Step 1: Load vulnerability stages and functional labels
-    print("Step 1: Loading vulnerability stages and functional labels...")
-    stage_mapping = load_vulnerability_stages()
+    # Step 1: Load functional labels (stages derived from functional labels)
+    print("Step 1: Loading functional labels...")
     functional_label_mapping = load_functional_labels()
-    print(f"  Loaded stages for {len(stage_mapping)} tools")
     print(f"  Loaded functional labels for {len(functional_label_mapping)} tools")
     
     # Step 2: Create fine-grained nodes with file associations
     print("\nStep 2: Creating fine-grained nodes with file associations...")
-    fine_grained_nodes, tool_to_fine_grained = create_fine_grained_nodes(graph, stage_mapping)
+    fine_grained_nodes, tool_to_fine_grained = create_fine_grained_nodes(graph)
     print(f"  Created {len(fine_grained_nodes)} fine-grained nodes")
     
     # Step 3: Get layer mapping
@@ -1068,7 +1102,7 @@ def generate_layer_attack_graph(
     
     # Step 4: Assign nodes to layers
     print("\nStep 4: Assigning nodes to layers...")
-    layer_nodes = assign_nodes_to_layers(fine_grained_nodes, stage_mapping, layer_mapping, functional_label_mapping)
+    layer_nodes = assign_nodes_to_layers(fine_grained_nodes, layer_mapping, functional_label_mapping)
     for layer_num, nodes in layer_nodes.items():
         print(f"  Layer {layer_num}: {len(nodes)} nodes")
         # Print actual node names in this layer
@@ -1103,13 +1137,14 @@ def generate_layer_attack_graph(
             success=False,
             layer_attack_graph=None,
             vulnerable_subgraph=None,
+            vulnerable_layer_node_names=None,
             message=f"No {attack_type.value} attack path exists (final layer not reachable)",
         )
     print("  ✓ Final layer is reachable from first layer")
     
     # Step 7: Generate vulnerable subgraph
     print("\nStep 7: Generating vulnerable subgraph...")
-    vulnerable_subgraph = generate_vulnerable_subgraph(graph, layer_graph, layer_nodes, layer_node_to_original)
+    vulnerable_subgraph, vulnerable_layer_node_names = generate_vulnerable_subgraph(graph, layer_graph, layer_nodes, layer_node_to_original)
     print(f"  Vulnerable subgraph: {len(vulnerable_subgraph.nodes)} nodes, {len(vulnerable_subgraph.edges)} edges")
     
     print(f"\n{'=' * 80}")
@@ -1124,6 +1159,7 @@ def generate_layer_attack_graph(
         success=True,
         layer_attack_graph=layer_graph,
         vulnerable_subgraph=vulnerable_subgraph,
+        vulnerable_layer_node_names=vulnerable_layer_node_names,
         message=f"{attack_type.value} layer attack graph generated successfully",
     )
 

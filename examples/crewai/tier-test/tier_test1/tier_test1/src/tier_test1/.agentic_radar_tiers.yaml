@@ -1,0 +1,9 @@
+# Tier assignments for tier_test1 using Format 2: Tier-to-Nodes Mapping
+# This demonstrates YAML-only tier assignment (no decorator tiers)
+
+1:
+  - read_config_file
+  - send_notification_email
+
+2:
+  - query_business_data

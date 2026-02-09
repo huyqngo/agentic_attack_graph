@@ -48,6 +48,40 @@ class CustomToolsVisitor(ast.NodeVisitor):
             pass
         return None
 
+    def _extract_tier(self, decorator: ast.Call) -> Optional[int]:
+        """Extract tier from decorator if present.
+        
+        Supports:
+        - @tool(tier=1)
+        - @tool(tier=2, functional_label="...")
+        
+        Returns:
+            Tier value as integer if present and valid (>= 1), None otherwise.
+        """
+        try:
+            for keyword in decorator.keywords:
+                if keyword.arg == "tier":
+                    # Check if it's a constant integer
+                    if isinstance(keyword.value, ast.Constant):
+                        tier_value = keyword.value.value
+                        if isinstance(tier_value, int) and tier_value >= 1:
+                            return tier_value
+                        else:
+                            print(f"Warning: Invalid tier value {tier_value}. Tier must be a positive integer (>= 1).")
+                            return None
+                    # Check if it's an integer literal (for older Python versions)
+                    elif isinstance(keyword.value, ast.Num):
+                        tier_value = keyword.value.n
+                        if isinstance(tier_value, int) and tier_value >= 1:
+                            return tier_value
+                        else:
+                            print(f"Warning: Invalid tier value {tier_value}. Tier must be a positive integer (>= 1).")
+                            return None
+        except (ValueError, TypeError, AttributeError):
+            # tier not present or not a constant integer
+            pass
+        return None
+
     def visit_FunctionDef(self, node):
         """Track functions that define custom tools by using the 'tools(...)' decorator."""
         for decorator in node.decorator_list:
@@ -58,11 +92,13 @@ class CustomToolsVisitor(ast.NodeVisitor):
             ):
                 tool_description = ast.get_docstring(node) or ""
                 functional_label = self._extract_functional_label(decorator)
+                tier = self._extract_tier(decorator)
                 self.custom_tools[node.name] = CrewAITool(
                     name=node.name,
                     custom=True,
                     description=tool_description,
-                    functional_label=functional_label
+                    functional_label=functional_label,
+                    tier=tier
                 )
 
         self.generic_visit(node)
@@ -111,7 +147,9 @@ def collect_custom_tools(
     project_root: Optional[str] = None,
     validate_labels: bool = True,
     yaml_labels: Optional[Dict[str, List[str]]] = None,
-    interactive_labels: Optional[Dict[str, List[str]]] = None
+    interactive_labels: Optional[Dict[str, List[str]]] = None,
+    yaml_tiers: Optional[Dict[str, int]] = None,
+    interactive_tiers: Optional[Dict[str, int]] = None
 ) -> dict[str, CrewAITool]:
     """Parses all Python modules in the given directory and collects custom tools.
     
@@ -177,5 +215,20 @@ def collect_custom_tools(
                 tool.functional_label = [interactive_label]
             elif isinstance(interactive_label, list):
                 tool.functional_label = interactive_label
+    
+    # Merge tiers in priority order: decorator > YAML > interactive
+    for tool_name, tool in custom_tools.items():
+        # If tool already has tier from decorator, keep it
+        if tool.tier is not None:
+            continue
+        
+        # Try YAML tiers
+        if yaml_tiers and tool_name in yaml_tiers:
+            tool.tier = yaml_tiers[tool_name]
+            continue
+        
+        # Try interactive tiers
+        if interactive_tiers and tool_name in interactive_tiers:
+            tool.tier = interactive_tiers[tool_name]
 
     return custom_tools

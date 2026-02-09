@@ -1,9 +1,11 @@
 import ast
+from typing import Optional, List
 
 from agentic_radar.analysis.crewai.models.tool import CrewAITool
 from agentic_radar.analysis.crewai.tool_descriptions import (
     get_crewai_tools_descriptions,
 )
+from agentic_radar.analysis.crewai.attack_graph_generator_v2 import load_functional_labels
 from agentic_radar.analysis.utils import walk_python_files
 
 
@@ -63,6 +65,28 @@ class PredefinedToolsVisitor(ast.NodeVisitor):
                     )
 
 
+def _parse_functional_label_from_mapping(functional_label_value) -> Optional[List[str]]:
+    """Parse functional label from mapping (handles string or list).
+    
+    Args:
+        functional_label_value: Value from mapping (string or list)
+        
+    Returns:
+        List of functional labels if found, None otherwise
+    """
+    if not functional_label_value:
+        return None
+    
+    if isinstance(functional_label_value, list):
+        return functional_label_value
+    elif isinstance(functional_label_value, str):
+        # Handle comma-separated labels
+        labels = [l.strip() for l in functional_label_value.split(",") if l.strip()]
+        return labels if labels else None
+    
+    return None
+
+
 def collect_predefined_tools(root_dir: str) -> tuple[set, dict]:
     """Parses all Python modules in the given directory and collects predefined tools.
 
@@ -91,12 +115,17 @@ def collect_predefined_tools(root_dir: str) -> tuple[set, dict]:
 
     # Add descriptions and wrap tools inside CrewAITool instances
     tools_descriptions = get_crewai_tools_descriptions()
+    functional_label_mapping = load_functional_labels()  # Load functional labels
+    
     predefined_tools_with_descriptions = {
         var_name: CrewAITool(
             name=tool_name,
             custom=False,
             description=tools_descriptions.get(tool_name, ""),
             config=predefined_tool_configs.get(var_name, {}),
+            functional_label=_parse_functional_label_from_mapping(
+                functional_label_mapping.get(tool_name)
+            ),
         )
         for var_name, tool_name in predefined_tools.items()
     }

@@ -20,6 +20,11 @@ from agentic_radar.analysis.crewai.parsing import (
     collect_custom_tools,
     collect_predefined_tools,
 )
+from agentic_radar.analysis.crewai.parsing.database_extractor import (
+    extract_database_connections,
+    ALL_DATABASE_TOOLS,
+)
+from agentic_radar.analysis.crewai.attack_graph_generator_v2 import load_functional_labels
 from agentic_radar.analysis.crewai.tool_descriptions import (
     get_crewai_tools_descriptions,
 )
@@ -452,6 +457,8 @@ class RagToolDataSourcesExtractor(ast.NodeVisitor):
         self.rag_tool_vars: Dict[str, str] = {}  # Maps variable name to tool class name
         self.rag_tool_sources: Dict[str, List[Tuple[str, str]]] = defaultdict(list)
         # Maps rag_tool variable name -> [(data_type, path_string), ...]
+        self.rag_tool_db_connections: Dict[str, List[Dict[str, str]]] = defaultdict(list)
+        # Maps rag_tool variable name -> [connection_info_dict, ...]
         self.var_to_path: Dict[str, str] = {}  # Maps variable name to resolved path string
         self.agent_to_rag_tool_var: Dict[str, str] = {}  # Maps agent_name -> rag_tool variable name
     
@@ -678,6 +685,7 @@ class RagToolDataSourcesExtractor(ast.NodeVisitor):
         # Extract data_type and path from keyword arguments
         data_type = None
         path = None
+        metadata = None
         
         # Check keyword arguments
         for kw in node.keywords:
@@ -686,12 +694,33 @@ class RagToolDataSourcesExtractor(ast.NodeVisitor):
                     data_type = kw.value.value
                 elif isinstance(kw.value, ast.Str):  # Python < 3.8
                     data_type = kw.value.s
+                elif isinstance(kw.value, ast.Attribute):
+                    # Handle DataType.POSTGRES, DataType.MYSQL, etc.
+                    if isinstance(kw.value.value, ast.Name):
+                        # Extract attribute name (e.g., "POSTGRES" from "DataType.POSTGRES")
+                        data_type = kw.value.attr.lower()  # Convert to lowercase for comparison
             elif kw.arg == "path":
                 path = self._extract_path_from_node(kw.value, context_vars)
             elif kw.arg == "file_path":
                 path = self._extract_path_from_node(kw.value, context_vars)
             elif kw.arg == "directory_path":
                 path = self._extract_path_from_node(kw.value, context_vars)
+            elif kw.arg == "metadata":
+                # Extract metadata dict to get db_uri
+                if isinstance(kw.value, ast.Dict):
+                    metadata = {}
+                    for key_node, value_node in zip(kw.value.keys, kw.value.values):
+                        if isinstance(key_node, ast.Constant) and isinstance(key_node.value, str):
+                            key = key_node.value
+                        elif isinstance(key_node, ast.Str):  # Python < 3.8
+                            key = key_node.s
+                        else:
+                            continue
+                        if key == "db_uri":
+                            if isinstance(value_node, ast.Constant) and isinstance(value_node.value, str):
+                                metadata["db_uri"] = value_node.value
+                            elif isinstance(value_node, ast.Str):  # Python < 3.8
+                                metadata["db_uri"] = value_node.s
         
         # Check positional arguments (first arg might be path)
         if not path and node.args:
@@ -704,8 +733,24 @@ class RagToolDataSourcesExtractor(ast.NodeVisitor):
                 else:
                     data_type = "folder"  # Default assumption (changed from "directory")
         
-        # If we found a path, record it
-        if path:
+        # Check if this is a database connection (data_type indicates database)
+        database_types = ["postgres", "postgresql", "mysql", "sqlite", "database", "db"]
+        is_database = data_type and any(db_type in str(data_type).lower() for db_type in database_types)
+        
+        if is_database and metadata and "db_uri" in metadata:
+            # This is a database connection via RagTool
+            from agentic_radar.analysis.crewai.parsing.database_extractor import (
+                extract_database_connection_info,
+                generate_db_node_name,
+            )
+            # Create connection info dict
+            connection_info = {"db_uri": metadata["db_uri"], "tool_name": "RagTool"}
+            # Add table_name if present in metadata
+            if "table_name" in metadata:
+                connection_info["table_name"] = metadata["table_name"]
+            self.rag_tool_db_connections[rag_tool_var].append(connection_info)
+        elif path:
+            # This is a file/folder path
             # Default data_type to "folder" if not specified (changed from "directory")
             if not data_type:
                 data_type = "folder"
@@ -807,6 +852,28 @@ class CustomToolReferenceParser(ast.NodeVisitor):
 # Helper Functions for Building Lookups and Parsing
 # ============================================================================
 
+def _parse_functional_label_from_mapping(functional_label_value) -> Optional[List[str]]:
+    """Parse functional label from mapping (handles string or list).
+    
+    Args:
+        functional_label_value: Value from mapping (string or list)
+        
+    Returns:
+        List of functional labels if found, None otherwise
+    """
+    if not functional_label_value:
+        return None
+    
+    if isinstance(functional_label_value, list):
+        return functional_label_value
+    elif isinstance(functional_label_value, str):
+        # Handle comma-separated labels
+        labels = [l.strip() for l in functional_label_value.split(",") if l.strip()]
+        return labels if labels else None
+    
+    return None
+
+
 def build_tool_lookup(
     root_dir: str,
     agents: Dict[str, CrewAIAgent],
@@ -830,6 +897,7 @@ def build_tool_lookup(
     known_aliases, predefined_tools = collect_predefined_tools(root_dir)
     custom_tools = collect_custom_tools(root_dir)
     descriptions = get_crewai_tools_descriptions()
+    functional_label_mapping = load_functional_labels()  # Load functional labels
     
     lookup: Dict[str, CrewAITool] = {}
     
@@ -856,10 +924,14 @@ def build_tool_lookup(
     # Register known aliases as predefined tools
     for alias in known_aliases:
         if alias not in lookup:
+            functional_label = _parse_functional_label_from_mapping(
+                functional_label_mapping.get(alias)
+            )
             lookup[alias] = CrewAITool(
                 name=alias,
                 custom=False,
                 description=descriptions.get(alias, ""),
+                functional_label=functional_label
             )
     
     # Register Gmail app tools
@@ -874,10 +946,14 @@ def build_tool_lookup(
     
     for gmail_action in AgentToolsExtractor.GMAIL_ALL_ACTIONS:
         if gmail_action not in lookup:
+            functional_label = _parse_functional_label_from_mapping(
+                functional_label_mapping.get(gmail_action)
+            )
             lookup[gmail_action] = CrewAITool(
                 name=gmail_action,
                 custom=False,
                 description=gmail_tool_descriptions.get(gmail_action, ""),
+                functional_label=functional_label
             )
     
     # Collect all known tool names for reference matching
@@ -989,6 +1065,7 @@ def extract_rag_tool_data_sources(
     # We'll create a new extractor for each file to track file-specific paths
     all_rag_tool_sources: Dict[str, Dict[str, List[Tuple[str, str]]]] = defaultdict(lambda: defaultdict(list))
     all_agent_to_rag_tool_var: Dict[str, Dict[str, str]] = defaultdict(dict)
+    all_rag_tool_db_connections: Dict[str, Dict[str, List[Dict[str, str]]]] = defaultdict(lambda: defaultdict(list))
     
     for file_path in walk_python_files(root_dir):
         try:
@@ -1001,6 +1078,8 @@ def extract_rag_tool_data_sources(
             # Store results keyed by file path
             all_rag_tool_sources[file_path] = extractor.rag_tool_sources
             all_agent_to_rag_tool_var[file_path] = extractor.agent_to_rag_tool_var
+            # Also store database connections from RagTool
+            all_rag_tool_db_connections[file_path] = extractor.rag_tool_db_connections
         except Exception as e:
             print(f"Cannot parse {file_path}: {e}")
             continue
@@ -1033,6 +1112,54 @@ def extract_rag_tool_data_sources(
     print(f"DEBUG: Final merged RagTool sources: {dict(result)}")
     
     return result
+
+
+def extract_rag_tool_database_connections(
+    root_dir: str,
+    agent_tools_mapping: Dict[str, List[str]],
+) -> Dict[str, List[Tuple[str, Dict[str, str]]]]:
+    """Extract database connections from RagTool.add() calls with database data types.
+    
+    Args:
+        root_dir: Root directory to scan
+        agent_tools_mapping: Mapping of agent names to their tool names
+        
+    Returns:
+        Dictionary mapping agent_name -> list of (db_node_name, connection_info_dict) tuples
+    """
+    from agentic_radar.analysis.crewai.parsing.database_extractor import (
+        generate_db_node_name,
+    )
+    
+    all_rag_tool_db_connections: Dict[str, Dict[str, List[Dict[str, str]]]] = defaultdict(lambda: defaultdict(list))
+    all_agent_to_rag_tool_var: Dict[str, Dict[str, str]] = defaultdict(dict)
+    
+    for file_path in walk_python_files(root_dir):
+        try:
+            with open(file_path, "r", encoding="utf-8") as f:
+                tree = ast.parse(f.read())
+            extractor = RagToolDataSourcesExtractor(agent_tools_mapping, file_path)
+            extractor.visit(tree)
+            
+            all_rag_tool_db_connections[file_path] = extractor.rag_tool_db_connections
+            all_agent_to_rag_tool_var[file_path] = extractor.agent_to_rag_tool_var
+        except Exception as e:
+            print(f"Cannot parse {file_path}: {e}")
+            continue
+    
+    # Map agents to their RagTool database connections
+    result: Dict[str, List[Tuple[str, Dict[str, str]]]] = defaultdict(list)
+    
+    for file_path, rag_tool_db_connections in all_rag_tool_db_connections.items():
+        agent_to_rag_tool_var = all_agent_to_rag_tool_var[file_path]
+        
+        for agent_name, rag_tool_var in agent_to_rag_tool_var.items():
+            if rag_tool_var in rag_tool_db_connections:
+                for connection_info in rag_tool_db_connections[rag_tool_var]:
+                    db_node_name = generate_db_node_name(connection_info)
+                    result[agent_name].append((db_node_name, connection_info))
+    
+    return dict(result)
 
 
 def extract_file_writer_tool_directories(
@@ -1361,6 +1488,7 @@ def find_tool_neighbors(
     owner_agent: Optional[str],
     rag_tool_sources: Optional[Dict[str, List[Tuple[str, str]]]] = None,
     file_writer_directories: Optional[Dict[str, List[str]]] = None,
+    database_connections: Optional[Dict[str, List[Tuple[str, Dict[str, str]]]]] = None,
 ) -> List[Tuple[str, str, str]]:
     """Find neighbor tools for a custom tool node with namespacing.
     
@@ -1421,7 +1549,18 @@ def find_tool_neighbors(
                 node_name = directory_path  # Use absolute path as node name
                 neighbors.append((node_type, node_name, owner_agent))
     
-    # Predefined tools (except RagTool with data sources and FileWriterTool with directories) are leaf nodes
+    # Check if this is a database tool and has database connections for this agent
+    is_database_tool = base_tool_name in ALL_DATABASE_TOOLS
+    
+    if is_database_tool and database_connections and owner_agent:
+        # Find database connections for this specific agent
+        if owner_agent in database_connections:
+            for db_node_name, connection_info in database_connections[owner_agent]:
+                # Create a DB node for the database connection
+                node_type = "db"
+                neighbors.append((node_type, db_node_name, owner_agent))
+    
+    # Predefined tools (except RagTool with data sources, FileWriterTool with directories, and database tools) are leaf nodes
     if not tool.custom:
         return neighbors
     
@@ -1496,6 +1635,29 @@ class BFSGraphEnumerator:
             root_directory,
             self.agent_tools_mapping,
         )
+        # Extract database connections from direct database tools
+        self.database_connections = extract_database_connections(
+            root_directory,
+            self.agent_tools_mapping,
+        )
+        # Also extract database connections from RagTool
+        rag_tool_db_connections = extract_rag_tool_database_connections(
+            root_directory,
+            self.agent_tools_mapping,
+        )
+        # Merge RagTool database connections with regular database connections
+        for agent_name, connections in rag_tool_db_connections.items():
+            if agent_name in self.database_connections:
+                self.database_connections[agent_name].extend(connections)
+            else:
+                self.database_connections[agent_name] = connections
+        
+        # Store connection info for DB nodes: db_node_name -> connection_info
+        self.db_node_connection_info: Dict[str, Dict[str, str]] = {}
+        for agent_name, connections in self.database_connections.items():
+            for db_node_name, connection_info in connections:
+                if db_node_name not in self.db_node_connection_info:
+                    self.db_node_connection_info[db_node_name] = connection_info
         
         # Initialize traversal tracking structures
         self.nodes: Dict[Tuple[str, str], GraphNode] = {}
@@ -1612,6 +1774,7 @@ class BFSGraphEnumerator:
                 owner_agent,
                 self.rag_tool_sources,
                 self.file_writer_directories,
+                self.database_connections,
             )
         
         elif node_type in ("file", "folder"):
@@ -1652,8 +1815,9 @@ class BFSGraphEnumerator:
             else:
                 tool_copy.description = f"TOOL_CONFIG:{json.dumps(tool_config)}"
             return tool_copy
-        elif node_type in ("file", "directory"):
-            # Files and directories don't have objects
+        elif node_type in ("file", "folder", "db"):
+            # Files, folders, and DB nodes don't have tool objects
+            # They're represented by their paths/names and connection info
             return None
         return None
     
@@ -1678,7 +1842,7 @@ def enumerate_agent_tool_graph(
     agents: Dict[str, CrewAIAgent],
     task_agent_mapping: Dict[str, Union[str, List[str]]],
     max_depth: int = 5,
-) -> tuple[List[GraphNode], List[Tuple[str, str]]]:
+) -> tuple[List[GraphNode], List[Tuple[str, str]], Dict[str, Dict[str, str]]]:
     """Enumerate agent-tool graph using BFS starting from all agents.
     
     This is the main entry point for graph enumeration. It creates a BFS enumerator
@@ -1702,5 +1866,6 @@ def enumerate_agent_tool_graph(
         task_agent_mapping,
         max_depth,
     )
-    return enumerator.enumerate()
+    graph_nodes, graph_edges = enumerator.enumerate()
+    return graph_nodes, graph_edges, enumerator.db_node_connection_info
 

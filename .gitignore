@@ -19,8 +19,10 @@
 /poetry.toml
 .env
 .ar_env
+env
+.aag
 .github
 
 # Generated reports
-/report/
-report/
+# /report/
+# report/

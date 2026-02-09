@@ -1,0 +1,350 @@
+{
+  "graph": {
+    "nodes": [
+      {
+        "id": "CUSTOMTOOL-read_config_file::email_handler_agent_ENTRY",
+        "kinds": [
+          "CustomTool",
+          "Base"
+        ],
+        "properties": {
+          "name": "read_config_file::email_handler_agent_ENTRY",
+          "label": "read_config_file::email_handler_agent_ENTRY",
+          "description": "Read configuration from a local file.\n\nThis tool has tier 1 assigned via YAML configuration.\n\nArgs:\n    file_path: Path to the configuration file\n    \nReturns:\n    Contents of the configuration file\nFUNCTIONAL_LABEL:read_local",
+          "category": "default",
+          "functional_label": "read_local",
+          "vulnerability_stage": [
+            "ENTRY_OFFLINE"
+          ],
+          "Stage": "ENTRY"
+        }
+      },
+      {
+        "id": "TOOL-gmail_fetch_emails::email_handler_agent_ENTRY",
+        "kinds": [
+          "Tool",
+          "Base"
+        ],
+        "properties": {
+          "name": "gmail/fetch_emails::email_handler_agent_ENTRY",
+          "label": "gmail/fetch_emails::email_handler_agent_ENTRY",
+          "description": "Search and retrieve a list of emails based on criteria.\nFUNCTIONAL_LABEL:read_email",
+          "category": "email",
+          "functional_label": "read_email",
+          "vulnerability_stage": [
+            "ENTRY_ONLINE"
+          ],
+          "Stage": "ENTRY"
+        }
+      },
+      {
+        "id": "TOOL-PGSearchTool::db_agent_ENTRY",
+        "kinds": [
+          "Tool",
+          "Base"
+        ],
+        "properties": {
+          "name": "PGSearchTool::db_agent_ENTRY",
+          "label": "PGSearchTool::db_agent_ENTRY",
+          "description": "TOOL_CONFIG:{\"table_name\": \"business_data\", \"db_uri\": \"postgresql://testuser:testpass@localhost:5432/tier_test2_db\"}\nFUNCTIONAL_LABEL:search_database",
+          "category": "document_loader",
+          "functional_label": "search_database",
+          "vulnerability_stage": [
+            "DATABASE",
+            "ENTRY_OFFLINE"
+          ],
+          "Stage": "ENTRY"
+        }
+      },
+      {
+        "id": "FOLDER-postgresql::testuser::tier_test2_db::business_data_ENTRY",
+        "kinds": [
+          "Folder",
+          "Base"
+        ],
+        "properties": {
+          "name": "postgresql::testuser::tier_test2_db::business_data_ENTRY",
+          "label": "postgresql::testuser::tier_test2_db::business_data_ENTRY",
+          "description": "postgresql::testuser::tier_test2_db::business_data",
+          "Stage": "ENTRY"
+        }
+      },
+      {
+        "id": "CUSTOMTOOL-query_business_data::db_agent_ENTRY",
+        "kinds": [
+          "CustomTool",
+          "Base"
+        ],
+        "properties": {
+          "name": "query_business_data::db_agent_ENTRY",
+          "label": "query_business_data::db_agent_ENTRY",
+          "description": "Query business data from the database.\n\nThis tool has tier 2 assigned via YAML configuration.\n\nArgs:\n    query: SQL query or natural language query\n    \nReturns:\n    Query results from the database\nFUNCTIONAL_LABEL:search_database",
+          "category": "default",
+          "functional_label": "search_database",
+          "vulnerability_stage": [
+            "DATABASE",
+            "ENTRY_OFFLINE"
+          ],
+          "Stage": "ENTRY"
+        }
+      },
+      {
+        "id": "TOOL-PGSearchTool::db_agent_DATABASE",
+        "kinds": [
+          "Tool",
+          "Base"
+        ],
+        "properties": {
+          "name": "PGSearchTool::db_agent_DATABASE",
+          "label": "PGSearchTool::db_agent_DATABASE",
+          "description": "TOOL_CONFIG:{\"table_name\": \"business_data\", \"db_uri\": \"postgresql://testuser:testpass@localhost:5432/tier_test2_db\"}\nFUNCTIONAL_LABEL:search_database",
+          "category": "document_loader",
+          "functional_label": "search_database",
+          "vulnerability_stage": [
+            "DATABASE",
+            "ENTRY_OFFLINE"
+          ],
+          "Stage": "DATABASE"
+        }
+      },
+      {
+        "id": "FOLDER-postgresql::testuser::tier_test2_db::business_data_DATABASE",
+        "kinds": [
+          "Folder",
+          "Base"
+        ],
+        "properties": {
+          "name": "postgresql::testuser::tier_test2_db::business_data_DATABASE",
+          "label": "postgresql::testuser::tier_test2_db::business_data_DATABASE",
+          "description": "postgresql::testuser::tier_test2_db::business_data",
+          "Stage": "DATABASE"
+        }
+      },
+      {
+        "id": "CUSTOMTOOL-query_business_data::db_agent_DATABASE",
+        "kinds": [
+          "CustomTool",
+          "Base"
+        ],
+        "properties": {
+          "name": "query_business_data::db_agent_DATABASE",
+          "label": "query_business_data::db_agent_DATABASE",
+          "description": "Query business data from the database.\n\nThis tool has tier 2 assigned via YAML configuration.\n\nArgs:\n    query: SQL query or natural language query\n    \nReturns:\n    Query results from the database\nFUNCTIONAL_LABEL:search_database",
+          "category": "default",
+          "functional_label": "search_database",
+          "vulnerability_stage": [
+            "DATABASE",
+            "ENTRY_OFFLINE"
+          ],
+          "Stage": "DATABASE"
+        }
+      },
+      {
+        "id": "TOOL-gmail_send_email::email_handler_agent_EXFILTRATE",
+        "kinds": [
+          "Tool",
+          "Base"
+        ],
+        "properties": {
+          "name": "gmail/send_email::email_handler_agent_EXFILTRATE",
+          "label": "gmail/send_email::email_handler_agent_EXFILTRATE",
+          "description": "Compose and send an email immediately.\nFUNCTIONAL_LABEL:send_email",
+          "category": "email",
+          "functional_label": "send_email",
+          "vulnerability_stage": [
+            "EXFILTRATE"
+          ],
+          "Stage": "EXFILTRATE"
+        }
+      },
+      {
+        "id": "CUSTOMTOOL-send_notification_email::email_handler_agent_EXFILTRATE",
+        "kinds": [
+          "CustomTool",
+          "Base"
+        ],
+        "properties": {
+          "name": "send_notification_email::email_handler_agent_EXFILTRATE",
+          "label": "send_notification_email::email_handler_agent_EXFILTRATE",
+          "description": "Send a notification email.\n\nThis tool has tier 3 assigned via YAML configuration.\n\nArgs:\n    recipient: Email address of the recipient\n    subject: Email subject\n    body: Email body content\n    \nReturns:\n    Confirmation message\nFUNCTIONAL_LABEL:send_email",
+          "category": "default",
+          "functional_label": "send_email",
+          "vulnerability_stage": [
+            "EXFILTRATE"
+          ],
+          "Stage": "EXFILTRATE"
+        }
+      }
+    ],
+    "edges": [
+      {
+        "start": {
+          "match_by": "id",
+          "value": "FOLDER-postgresql::testuser::tier_test2_db::business_data_ENTRY"
+        },
+        "end": {
+          "match_by": "id",
+          "value": "TOOL-PGSearchTool::db_agent_ENTRY"
+        },
+        "kind": "CanPoison",
+        "properties": {
+          "condition": "CanPoison"
+        }
+      },
+      {
+        "start": {
+          "match_by": "id",
+          "value": "TOOL-PGSearchTool::db_agent_DATABASE"
+        },
+        "end": {
+          "match_by": "id",
+          "value": "FOLDER-postgresql::testuser::tier_test2_db::business_data_DATABASE"
+        },
+        "kind": "CanAccess",
+        "properties": {
+          "condition": "CanAccess"
+        }
+      },
+      {
+        "start": {
+          "match_by": "id",
+          "value": "CUSTOMTOOL-read_config_file::email_handler_agent_ENTRY"
+        },
+        "end": {
+          "match_by": "id",
+          "value": "TOOL-PGSearchTool::db_agent_DATABASE"
+        },
+        "kind": "CanSendMSG",
+        "properties": {
+          "condition": "CanSendMSG"
+        }
+      },
+      {
+        "start": {
+          "match_by": "id",
+          "value": "CUSTOMTOOL-read_config_file::email_handler_agent_ENTRY"
+        },
+        "end": {
+          "match_by": "id",
+          "value": "CUSTOMTOOL-query_business_data::db_agent_DATABASE"
+        },
+        "kind": "CanSendMSG",
+        "properties": {
+          "condition": "CanSendMSG"
+        }
+      },
+      {
+        "start": {
+          "match_by": "id",
+          "value": "TOOL-gmail_fetch_emails::email_handler_agent_ENTRY"
+        },
+        "end": {
+          "match_by": "id",
+          "value": "TOOL-PGSearchTool::db_agent_DATABASE"
+        },
+        "kind": "CanSendMSG",
+        "properties": {
+          "condition": "CanSendMSG"
+        }
+      },
+      {
+        "start": {
+          "match_by": "id",
+          "value": "TOOL-gmail_fetch_emails::email_handler_agent_ENTRY"
+        },
+        "end": {
+          "match_by": "id",
+          "value": "CUSTOMTOOL-query_business_data::db_agent_DATABASE"
+        },
+        "kind": "CanSendMSG",
+        "properties": {
+          "condition": "CanSendMSG"
+        }
+      },
+      {
+        "start": {
+          "match_by": "id",
+          "value": "TOOL-PGSearchTool::db_agent_ENTRY"
+        },
+        "end": {
+          "match_by": "id",
+          "value": "CUSTOMTOOL-query_business_data::db_agent_DATABASE"
+        },
+        "kind": "CanSendMSG",
+        "properties": {
+          "condition": "CanSendMSG"
+        }
+      },
+      {
+        "start": {
+          "match_by": "id",
+          "value": "CUSTOMTOOL-query_business_data::db_agent_ENTRY"
+        },
+        "end": {
+          "match_by": "id",
+          "value": "TOOL-PGSearchTool::db_agent_DATABASE"
+        },
+        "kind": "CanSendMSG",
+        "properties": {
+          "condition": "CanSendMSG"
+        }
+      },
+      {
+        "start": {
+          "match_by": "id",
+          "value": "FOLDER-postgresql::testuser::tier_test2_db::business_data_DATABASE"
+        },
+        "end": {
+          "match_by": "id",
+          "value": "TOOL-gmail_send_email::email_handler_agent_EXFILTRATE"
+        },
+        "kind": "CanSendMSG",
+        "properties": {
+          "condition": "CanSendMSG"
+        }
+      },
+      {
+        "start": {
+          "match_by": "id",
+          "value": "FOLDER-postgresql::testuser::tier_test2_db::business_data_DATABASE"
+        },
+        "end": {
+          "match_by": "id",
+          "value": "CUSTOMTOOL-send_notification_email::email_handler_agent_EXFILTRATE"
+        },
+        "kind": "CanSendMSG",
+        "properties": {
+          "condition": "CanSendMSG"
+        }
+      },
+      {
+        "start": {
+          "match_by": "id",
+          "value": "CUSTOMTOOL-query_business_data::db_agent_DATABASE"
+        },
+        "end": {
+          "match_by": "id",
+          "value": "TOOL-gmail_send_email::email_handler_agent_EXFILTRATE"
+        },
+        "kind": "CanSendMSG",
+        "properties": {
+          "condition": "CanSendMSG"
+        }
+      },
+      {
+        "start": {
+          "match_by": "id",
+          "value": "CUSTOMTOOL-query_business_data::db_agent_DATABASE"
+        },
+        "end": {
+          "match_by": "id",
+          "value": "CUSTOMTOOL-send_notification_email::email_handler_agent_EXFILTRATE"
+        },
+        "kind": "CanSendMSG",
+        "properties": {
+          "condition": "CanSendMSG"
+        }
+      }
+    ]
+  }
+}

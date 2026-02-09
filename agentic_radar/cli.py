@@ -31,7 +31,7 @@ from agentic_radar.report import (
     NodeDefinition,
     generate,
     export_bloodhound_json,
-    deconstruct_pi1_layer_graph,
+    deconstruct_layer_graph,
 )
 from agentic_radar.test import Test, load_tests
 from agentic_radar.utils import sanitize_graph
@@ -288,9 +288,10 @@ def analyze_and_generate_report(
                         os.makedirs(os.path.dirname(original_layer_bloodhound_file), exist_ok=True)
                         export_bloodhound_json(layer_graph_def, original_layer_bloodhound_file)
                 
-                # Deconstruct PI1 layer graph (PI1 only)
-                if attack_type.value == "PI1":
-                    layer_graph_def = deconstruct_pi1_layer_graph(layer_graph_def)
+                # Deconstruct layer graph for all attack types
+                # Only deconstruct nodes that form a complete attack chain (vulnerable nodes)
+                vulnerable_layer_node_names = result.vulnerable_layer_node_names if result.vulnerable_layer_node_names else None
+                layer_graph_def = deconstruct_layer_graph(layer_graph_def, attack_type, vulnerable_layer_node_names)
                 
                 # Generate vulnerable subgraph report filename
                 vulnerable_output_file = output_file.replace(

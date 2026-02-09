@@ -66,52 +66,23 @@ class AttackGraphResult:
 
 
 # ============================================================================
-# Step 1: Load Vulnerability Stages and Label Nodes
+# Step 1: Stage Labeling (Deprecated)
 # ============================================================================
-
-def load_vulnerability_stages() -> Dict[str, str]:
-    """Load tool vulnerability stage mappings from JSON.
-    
-    Returns:
-        Dictionary mapping tool names to vulnerability stages.
-        Returns empty dict if file cannot be loaded.
-    """
-    try:
-        json_path = resources.files("agentic_radar.analysis.crewai").joinpath(
-            "tool_vul_stage.json"
-        )
-        json_text = json_path.read_text()
-        return json.loads(json_text)
-    except (FileNotFoundError, json.JSONDecodeError) as e:
-        print(f"Warning: Error loading tool_vul_stage.json: {e}")
-        return {}
+#
+# This v1 generator historically labeled tool nodes using tool_vul_stage.json.
+# The project now derives stages from functional labels in the v2 generator.
+# Keeping this module functional without stage labeling avoids a hard dependency
+# on tool_vul_stage.json (which has been removed).
 
 
 def label_nodes_with_stages(graph: GraphDefinition) -> GraphDefinition:
-    """Add vulnerability stage labels to predefined tool nodes.
-    
-    Stages are stored in the node description as "STAGE:<stage_name>".
-    
-    Args:
-        graph: Original graph definition
-    
-    Returns:
-        Graph with stage labels added to tool nodes
+    """No-op stage labeling (deprecated).
+
+    Stages are now derived from functional labels in `attack_graph_generator_v2.py`.
+    This function remains for backward compatibility with any callers that still
+    import it.
     """
-    stage_mapping = load_vulnerability_stages()
-    labeled_graph = deepcopy(graph)
-    
-    for node in labeled_graph.nodes:
-        if node.node_type == NodeType.TOOL:
-            # Extract base tool name (strip ::agent_name suffix if present)
-            base_name = node.name.split("::")[0]
-            stage = stage_mapping.get(base_name, STAGE_DEFAULT)
-            
-            # Append stage to description
-            current_description = node.description or ""
-            node.description = f"{current_description}{STAGE_SEPARATOR}{stage}".strip()
-    
-    return labeled_graph
+    return deepcopy(graph)
 
 
 def get_node_stage(node: NodeDefinition) -> Optional[str]:

@@ -5,7 +5,7 @@ from pydantic import BaseModel, Field
 from ... import graph
 from .edge import ConditionalEdge, DefaultEdge, Edge
 from .graph import Graph
-from .node import AgentNode, BasicNode, CustomToolNode, FileNode, FolderNode, MCPServerNode, Node, ToolNode
+from .node import AgentNode, BasicNode, CustomToolNode, DBNode, FileNode, FolderNode, MCPServerNode, Node, ToolNode
 
 
 class NodeDefinition(graph.NodeDefinition):
@@ -24,6 +24,8 @@ class NodeDefinition(graph.NodeDefinition):
             return FileNode(self.name, self.label or self.name)
         if self.node_type == graph.NodeType.FOLDER:
             return FolderNode(self.name, self.label or self.name)
+        if self.node_type == graph.NodeType.DB:
+            return DBNode(self.name, self.label or self.name)
         raise ValueError(f"Unknown node type: {self.node_type}")
 
 

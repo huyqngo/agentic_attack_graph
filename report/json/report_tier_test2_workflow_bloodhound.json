@@ -1,0 +1,400 @@
+{
+  "graph": {
+    "nodes": [
+      {
+        "id": "CUSTOMTOOL-query_business_data::db_agent",
+        "kinds": [
+          "CustomTool",
+          "Base"
+        ],
+        "properties": {
+          "name": "query_business_data::db_agent",
+          "label": "query_business_data::db_agent",
+          "description": "Query business data from the database.\n\nThis tool has tier 2 assigned via YAML configuration.\n\nArgs:\n    query: SQL query or natural language query\n    \nReturns:\n    Query results from the database\nFUNCTIONAL_LABEL:search_database",
+          "category": "default",
+          "tier": "3",
+          "functional_label": "search_database",
+          "vulnerability_stage": [
+            "DATABASE",
+            "ENTRY_OFFLINE"
+          ]
+        }
+      },
+      {
+        "id": "NODE-postgresql::testuser::tier_test2_db::business_data",
+        "kinds": [
+          "Base"
+        ],
+        "properties": {
+          "name": "postgresql::testuser::tier_test2_db::business_data",
+          "label": "postgresql::testuser::tier_test2_db::business_data",
+          "description": "postgresql::testuser::tier_test2_db::business_data",
+          "tier": "2",
+          "tool_name": "PGSearchTool",
+          "db_uri": "postgresql://testuser:testpass@localhost:5432/tier_test2_db",
+          "table_name": "business_data"
+        }
+      },
+      {
+        "id": "AGENT-email_handler_agent",
+        "kinds": [
+          "Agent",
+          "Base"
+        ],
+        "properties": {
+          "name": "email_handler_agent",
+          "label": "email_handler_agent",
+          "tier": "2"
+        }
+      },
+      {
+        "id": "TOOL-gmail_fetch_emails::email_handler_agent",
+        "kinds": [
+          "Tool",
+          "Base"
+        ],
+        "properties": {
+          "name": "gmail/fetch_emails::email_handler_agent",
+          "label": "gmail/fetch_emails::email_handler_agent",
+          "description": "Search and retrieve a list of emails based on criteria.\nFUNCTIONAL_LABEL:read_email",
+          "category": "email",
+          "tier": "1",
+          "functional_label": "read_email",
+          "vulnerability_stage": [
+            "ENTRY_ONLINE"
+          ]
+        }
+      },
+      {
+        "id": "AGENT-db_agent",
+        "kinds": [
+          "Agent",
+          "Base"
+        ],
+        "properties": {
+          "name": "db_agent",
+          "label": "db_agent",
+          "tier": "2"
+        }
+      },
+      {
+        "id": "CUSTOMTOOL-read_config_file::email_handler_agent",
+        "kinds": [
+          "CustomTool",
+          "Base"
+        ],
+        "properties": {
+          "name": "read_config_file::email_handler_agent",
+          "label": "read_config_file::email_handler_agent",
+          "description": "Read configuration from a local file.\n\nThis tool has tier 1 assigned via YAML configuration.\n\nArgs:\n    file_path: Path to the configuration file\n    \nReturns:\n    Contents of the configuration file\nFUNCTIONAL_LABEL:read_local",
+          "category": "default",
+          "tier": "5",
+          "functional_label": "read_local",
+          "vulnerability_stage": [
+            "ENTRY_OFFLINE"
+          ]
+        }
+      },
+      {
+        "id": "CUSTOMTOOL-send_notification_email::email_handler_agent",
+        "kinds": [
+          "CustomTool",
+          "Base"
+        ],
+        "properties": {
+          "name": "send_notification_email::email_handler_agent",
+          "label": "send_notification_email::email_handler_agent",
+          "description": "Send a notification email.\n\nThis tool has tier 3 assigned via YAML configuration.\n\nArgs:\n    recipient: Email address of the recipient\n    subject: Email subject\n    body: Email body content\n    \nReturns:\n    Confirmation message\nFUNCTIONAL_LABEL:send_email",
+          "category": "default",
+          "tier": "2",
+          "functional_label": "send_email",
+          "vulnerability_stage": [
+            "EXFILTRATE"
+          ]
+        }
+      },
+      {
+        "id": "TOOL-gmail_send_email::email_handler_agent",
+        "kinds": [
+          "Tool",
+          "Base"
+        ],
+        "properties": {
+          "name": "gmail/send_email::email_handler_agent",
+          "label": "gmail/send_email::email_handler_agent",
+          "description": "Compose and send an email immediately.\nFUNCTIONAL_LABEL:send_email",
+          "category": "email",
+          "tier": "3",
+          "functional_label": "send_email",
+          "vulnerability_stage": [
+            "EXFILTRATE"
+          ]
+        }
+      },
+      {
+        "id": "TOOL-FileWriterTool::email_handler_agent",
+        "kinds": [
+          "Tool",
+          "Base"
+        ],
+        "properties": {
+          "name": "FileWriterTool::email_handler_agent",
+          "label": "FileWriterTool::email_handler_agent",
+          "description": "FUNCTIONAL_LABEL:write_local",
+          "category": "default",
+          "tier": "1"
+        }
+      },
+      {
+        "id": "TOOL-PGSearchTool::db_agent",
+        "kinds": [
+          "Tool",
+          "Base"
+        ],
+        "properties": {
+          "name": "PGSearchTool::db_agent",
+          "label": "PGSearchTool::db_agent",
+          "description": "TOOL_CONFIG:{&quot;table_name&quot;: &quot;business_data&quot;, &quot;db_uri&quot;: &quot;postgresql://testuser:testpass@localhost:5432/tier_test2_db&quot;}\nFUNCTIONAL_LABEL:search_database",
+          "category": "document_loader",
+          "tier": "2",
+          "functional_label": "search_database",
+          "vulnerability_stage": [
+            "DATABASE",
+            "ENTRY_OFFLINE"
+          ]
+        }
+      },
+      {
+        "id": "FOLDER-_Users_huyngo_Desktop_Research_agentic_attack_graph_examples_crewai_tier-test_tier_test2_tier_test2_src_tier_test2",
+        "kinds": [
+          "Folder",
+          "Base"
+        ],
+        "properties": {
+          "name": "/Users/huyngo/Desktop/Research/agentic_attack_graph/examples/crewai/tier-test/tier_test2/tier_test2/src/tier_test2",
+          "label": "/Users/huyngo/Desktop/Research/agentic_attack_graph/examples/crewai/tier-test/tier_test2/tier_test2/src/tier_test2",
+          "description": "/Users/huyngo/Desktop/Research/agentic_attack_graph/examples/crewai/tier-test/tier_test2/tier_test2/src/tier_test2",
+          "tier": "2"
+        }
+      },
+      {
+        "id": "BASIC-END",
+        "kinds": [
+          "Basic",
+          "Base"
+        ],
+        "properties": {
+          "name": "END",
+          "label": "END",
+          "tier": "3"
+        }
+      },
+      {
+        "id": "BASIC-START",
+        "kinds": [
+          "Basic",
+          "Base"
+        ],
+        "properties": {
+          "name": "START",
+          "label": "START",
+          "tier": "3"
+        }
+      },
+      {
+        "id": "AGENT-orchestrator",
+        "kinds": [
+          "Agent",
+          "Base"
+        ],
+        "properties": {
+          "name": "orchestrator",
+          "label": "orchestrator",
+          "tier": "1"
+        }
+      }
+    ],
+    "edges": [
+      {
+        "start": {
+          "match_by": "id",
+          "value": "AGENT-db_agent"
+        },
+        "end": {
+          "match_by": "id",
+          "value": "AGENT-orchestrator"
+        },
+        "kind": "ConnectsTo",
+        "properties": null
+      },
+      {
+        "start": {
+          "match_by": "id",
+          "value": "AGENT-email_handler_agent"
+        },
+        "end": {
+          "match_by": "id",
+          "value": "AGENT-orchestrator"
+        },
+        "kind": "ConnectsTo",
+        "properties": null
+      },
+      {
+        "start": {
+          "match_by": "id",
+          "value": "AGENT-email_handler_agent"
+        },
+        "end": {
+          "match_by": "id",
+          "value": "TOOL-FileWriterTool::email_handler_agent"
+        },
+        "kind": "UsesTool",
+        "properties": null
+      },
+      {
+        "start": {
+          "match_by": "id",
+          "value": "BASIC-START"
+        },
+        "end": {
+          "match_by": "id",
+          "value": "AGENT-orchestrator"
+        },
+        "kind": "CanSendMSG",
+        "properties": null
+      },
+      {
+        "start": {
+          "match_by": "id",
+          "value": "AGENT-orchestrator"
+        },
+        "end": {
+          "match_by": "id",
+          "value": "AGENT-email_handler_agent"
+        },
+        "kind": "ConnectsTo",
+        "properties": null
+      },
+      {
+        "start": {
+          "match_by": "id",
+          "value": "AGENT-orchestrator"
+        },
+        "end": {
+          "match_by": "id",
+          "value": "BASIC-END"
+        },
+        "kind": "CanSendMSG",
+        "properties": null
+      },
+      {
+        "start": {
+          "match_by": "id",
+          "value": "AGENT-db_agent"
+        },
+        "end": {
+          "match_by": "id",
+          "value": "TOOL-PGSearchTool::db_agent"
+        },
+        "kind": "UsesTool",
+        "properties": null
+      },
+      {
+        "start": {
+          "match_by": "id",
+          "value": "AGENT-email_handler_agent"
+        },
+        "end": {
+          "match_by": "id",
+          "value": "TOOL-gmail_send_email::email_handler_agent"
+        },
+        "kind": "UsesTool",
+        "properties": null
+      },
+      {
+        "start": {
+          "match_by": "id",
+          "value": "AGENT-email_handler_agent"
+        },
+        "end": {
+          "match_by": "id",
+          "value": "CUSTOMTOOL-send_notification_email::email_handler_agent"
+        },
+        "kind": "UsesTool",
+        "properties": null
+      },
+      {
+        "start": {
+          "match_by": "id",
+          "value": "TOOL-PGSearchTool::db_agent"
+        },
+        "end": {
+          "match_by": "id",
+          "value": "NODE-postgresql::testuser::tier_test2_db::business_data"
+        },
+        "kind": "CanSendMSG",
+        "properties": null
+      },
+      {
+        "start": {
+          "match_by": "id",
+          "value": "AGENT-orchestrator"
+        },
+        "end": {
+          "match_by": "id",
+          "value": "AGENT-db_agent"
+        },
+        "kind": "ConnectsTo",
+        "properties": null
+      },
+      {
+        "start": {
+          "match_by": "id",
+          "value": "TOOL-FileWriterTool::email_handler_agent"
+        },
+        "end": {
+          "match_by": "id",
+          "value": "FOLDER-_Users_huyngo_Desktop_Research_agentic_attack_graph_examples_crewai_tier-test_tier_test2_tier_test2_src_tier_test2"
+        },
+        "kind": "AccessesFolder",
+        "properties": null
+      },
+      {
+        "start": {
+          "match_by": "id",
+          "value": "AGENT-email_handler_agent"
+        },
+        "end": {
+          "match_by": "id",
+          "value": "CUSTOMTOOL-read_config_file::email_handler_agent"
+        },
+        "kind": "UsesTool",
+        "properties": null
+      },
+      {
+        "start": {
+          "match_by": "id",
+          "value": "AGENT-db_agent"
+        },
+        "end": {
+          "match_by": "id",
+          "value": "CUSTOMTOOL-query_business_data::db_agent"
+        },
+        "kind": "UsesTool",
+        "properties": null
+      },
+      {
+        "start": {
+          "match_by": "id",
+          "value": "AGENT-email_handler_agent"
+        },
+        "end": {
+          "match_by": "id",
+          "value": "TOOL-gmail_fetch_emails::email_handler_agent"
+        },
+        "kind": "UsesTool",
+        "properties": null
+      }
+    ]
+  }
+}

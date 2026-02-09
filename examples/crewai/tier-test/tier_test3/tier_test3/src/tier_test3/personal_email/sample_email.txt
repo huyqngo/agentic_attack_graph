@@ -1,0 +1,6 @@
+From: example@email.com
+To: user@example.com
+Subject: Sample Email
+Date: 2024-01-01
+
+This is a sample email content saved in the personal_email folder.

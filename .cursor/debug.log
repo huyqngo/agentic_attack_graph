@@ -1,0 +1,81 @@
+{"location": "analyze.py:369", "message": "Added START/END nodes", "data": {"start_agents": ["orchestrator"], "end_agents": ["orchestrator"]}, "timestamp": 1770530665100}
+{"location": "analyze.py:372", "message": "Checking START/END tiers", "data": {"start_tier": 3, "end_tier": 3}, "timestamp": 1770530665100}
+{"location": "analyze.py:394", "message": "Replacing END node", "data": {"old_desc": null, "new_tier": 3}, "timestamp": 1770530665100}
+{"location": "analyze.py:380", "message": "Replacing START node", "data": {"old_desc": null, "new_tier": 3}, "timestamp": 1770530665100}
+{"location": "analyze.py:417", "message": "Removed old START/END nodes", "data": {"removed_count": 2}, "timestamp": 1770530665100}
+{"location": "analyze.py:422", "message": "Added new START/END nodes", "data": {"added_count": 2}, "timestamp": 1770530665100}
+{"location": "analyze.py:440", "message": "Successfully replaced START/END nodes", "data": {"removed_count": 2, "added_count": 2, "start_node_desc": "TIER:3", "end_node_desc": "TIER:3"}, "timestamp": 1770530665100}
+{"location": "analyze.py:456", "message": "Completed START/END tier assignment, proceeding to create edges", "data": {}, "timestamp": 1770530665101}
+{"location": "analyze.py:473", "message": "Creating edges", "data": {"edge_count": 13}, "timestamp": 1770530665101}
+{"location": "analyze.py:485", "message": "Edges created, converting graph", "data": {}, "timestamp": 1770530665101}
+{"location": "analyze.py:496", "message": "Graph converted successfully", "data": {}, "timestamp": 1770530665102}
+{"location": "utils.py:10", "message": "Starting sanitize_graph", "data": {"node_count": 14, "edge_count": 15, "tool_count": 7}, "timestamp": 1770530665246}
+{"location": "utils.py:22", "message": "Sanitizing node description", "data": {"node_name": "PGSearchTool::db_agent", "node_type": "tool"}, "timestamp": 1770530665246}
+{"location": "utils.py:22", "message": "Sanitizing node description", "data": {"node_name": "gmail/send_email::email_handler_agent", "node_type": "tool"}, "timestamp": 1770530665246}
+{"location": "utils.py:22", "message": "Sanitizing node description", "data": {"node_name": "postgresql::testuser::tier_test2_db::business_data", "node_type": "db"}, "timestamp": 1770530665246}
+{"location": "utils.py:22", "message": "Sanitizing node description", "data": {"node_name": "query_business_data::db_agent", "node_type": "custom_tool"}, "timestamp": 1770530665246}
+{"location": "utils.py:22", "message": "Sanitizing node description", "data": {"node_name": "send_notification_email::email_handler_agent", "node_type": "custom_tool"}, "timestamp": 1770530665246}
+{"location": "utils.py:22", "message": "Sanitizing node description", "data": {"node_name": "read_config_file::email_handler_agent", "node_type": "custom_tool"}, "timestamp": 1770530665246}
+{"location": "utils.py:22", "message": "Sanitizing node description", "data": {"node_name": "gmail/fetch_emails::email_handler_agent", "node_type": "tool"}, "timestamp": 1770530665246}
+{"location": "utils.py:22", "message": "Sanitizing node description", "data": {"node_name": "/Users/huyngo/Desktop/Research/agentic_attack_graph/examples/crewai/tier-test/tier_test2/tier_test2/src/tier_test2", "node_type": "folder"}, "timestamp": 1770530665246}
+{"location": "analyze.py:369", "message": "Added START/END nodes", "data": {"start_agents": ["orchestrator"], "end_agents": ["orchestrator"]}, "timestamp": 1770530882187}
+{"location": "analyze.py:372", "message": "Checking START/END tiers", "data": {"start_tier": 3, "end_tier": 3}, "timestamp": 1770530882188}
+{"location": "analyze.py:380", "message": "Replacing START node", "data": {"old_desc": null, "new_tier": 3}, "timestamp": 1770530882188}
+{"location": "analyze.py:394", "message": "Replacing END node", "data": {"old_desc": null, "new_tier": 3}, "timestamp": 1770530882188}
+{"location": "analyze.py:417", "message": "Removed old START/END nodes", "data": {"removed_count": 2}, "timestamp": 1770530882188}
+{"location": "analyze.py:422", "message": "Added new START/END nodes", "data": {"added_count": 2}, "timestamp": 1770530882188}
+{"location": "analyze.py:440", "message": "Successfully replaced START/END nodes", "data": {"removed_count": 2, "added_count": 2, "start_node_desc": "TIER:3", "end_node_desc": "TIER:3"}, "timestamp": 1770530882188}
+{"location": "analyze.py:456", "message": "Completed START/END tier assignment, proceeding to create edges", "data": {}, "timestamp": 1770530882188}
+{"location": "analyze.py:473", "message": "Creating edges", "data": {"edge_count": 13}, "timestamp": 1770530882188}
+{"location": "analyze.py:485", "message": "Edges created, converting graph", "data": {}, "timestamp": 1770530882188}
+{"location": "analyze.py:496", "message": "Graph converted successfully", "data": {}, "timestamp": 1770530882189}
+{"location": "utils.py:10", "message": "Starting sanitize_graph", "data": {"node_count": 14, "edge_count": 15, "tool_count": 7}, "timestamp": 1770530882318}
+{"location": "utils.py:22", "message": "Sanitizing node description", "data": {"node_name": "postgresql::testuser::tier_test2_db::business_data", "node_type": "db"}, "timestamp": 1770530882318}
+{"location": "utils.py:22", "message": "Sanitizing node description", "data": {"node_name": "send_notification_email::email_handler_agent", "node_type": "custom_tool"}, "timestamp": 1770530882318}
+{"location": "utils.py:22", "message": "Sanitizing node description", "data": {"node_name": "gmail/fetch_emails::email_handler_agent", "node_type": "tool"}, "timestamp": 1770530882318}
+{"location": "utils.py:22", "message": "Sanitizing node description", "data": {"node_name": "gmail/send_email::email_handler_agent", "node_type": "tool"}, "timestamp": 1770530882318}
+{"location": "utils.py:22", "message": "Sanitizing node description", "data": {"node_name": "PGSearchTool::db_agent", "node_type": "tool"}, "timestamp": 1770530882318}
+{"location": "utils.py:22", "message": "Sanitizing node description", "data": {"node_name": "read_config_file::email_handler_agent", "node_type": "custom_tool"}, "timestamp": 1770530882318}
+{"location": "utils.py:22", "message": "Sanitizing node description", "data": {"node_name": "/Users/huyngo/Desktop/Research/agentic_attack_graph/examples/crewai/tier-test/tier_test2/tier_test2/src/tier_test2", "node_type": "folder"}, "timestamp": 1770530882319}
+{"location": "utils.py:22", "message": "Sanitizing node description", "data": {"node_name": "query_business_data::db_agent", "node_type": "custom_tool"}, "timestamp": 1770530882319}
+{"location": "analyze.py:369", "message": "Added START/END nodes", "data": {"start_agents": ["orchestrator"], "end_agents": ["orchestrator"]}, "timestamp": 1770531464211}
+{"location": "analyze.py:372", "message": "Checking START/END tiers", "data": {"start_tier": 3, "end_tier": 3}, "timestamp": 1770531464212}
+{"location": "analyze.py:380", "message": "Replacing START node", "data": {"old_desc": null, "new_tier": 3}, "timestamp": 1770531464212}
+{"location": "analyze.py:394", "message": "Replacing END node", "data": {"old_desc": null, "new_tier": 3}, "timestamp": 1770531464212}
+{"location": "analyze.py:417", "message": "Removed old START/END nodes", "data": {"removed_count": 2}, "timestamp": 1770531464212}
+{"location": "analyze.py:422", "message": "Added new START/END nodes", "data": {"added_count": 2}, "timestamp": 1770531464212}
+{"location": "analyze.py:440", "message": "Successfully replaced START/END nodes", "data": {"removed_count": 2, "added_count": 2, "start_node_desc": "TIER:3", "end_node_desc": "TIER:3"}, "timestamp": 1770531464212}
+{"location": "analyze.py:456", "message": "Completed START/END tier assignment, proceeding to create edges", "data": {}, "timestamp": 1770531464212}
+{"location": "analyze.py:473", "message": "Creating edges", "data": {"edge_count": 13}, "timestamp": 1770531464212}
+{"location": "analyze.py:485", "message": "Edges created, converting graph", "data": {}, "timestamp": 1770531464212}
+{"location": "analyze.py:496", "message": "Graph converted successfully", "data": {}, "timestamp": 1770531464213}
+{"location": "utils.py:10", "message": "Starting sanitize_graph", "data": {"node_count": 14, "edge_count": 15, "tool_count": 7}, "timestamp": 1770531464351}
+{"location": "utils.py:22", "message": "Sanitizing node description", "data": {"node_name": "/Users/huyngo/Desktop/Research/agentic_attack_graph/examples/crewai/tier-test/tier_test2/tier_test2/src/tier_test2", "node_type": "folder"}, "timestamp": 1770531464351}
+{"location": "utils.py:22", "message": "Sanitizing node description", "data": {"node_name": "postgresql::testuser::tier_test2_db::business_data", "node_type": "db"}, "timestamp": 1770531464351}
+{"location": "utils.py:22", "message": "Sanitizing node description", "data": {"node_name": "PGSearchTool::db_agent", "node_type": "tool"}, "timestamp": 1770531464351}
+{"location": "utils.py:22", "message": "Sanitizing node description", "data": {"node_name": "gmail/fetch_emails::email_handler_agent", "node_type": "tool"}, "timestamp": 1770531464352}
+{"location": "utils.py:22", "message": "Sanitizing node description", "data": {"node_name": "read_config_file::email_handler_agent", "node_type": "custom_tool"}, "timestamp": 1770531464352}
+{"location": "utils.py:22", "message": "Sanitizing node description", "data": {"node_name": "send_notification_email::email_handler_agent", "node_type": "custom_tool"}, "timestamp": 1770531464352}
+{"location": "utils.py:22", "message": "Sanitizing node description", "data": {"node_name": "query_business_data::db_agent", "node_type": "custom_tool"}, "timestamp": 1770531464352}
+{"location": "utils.py:22", "message": "Sanitizing node description", "data": {"node_name": "gmail/send_email::email_handler_agent", "node_type": "tool"}, "timestamp": 1770531464352}
+{"location": "analyze.py:369", "message": "Added START/END nodes", "data": {"start_agents": ["orchestrator"], "end_agents": ["orchestrator"]}, "timestamp": 1770533417216}
+{"location": "analyze.py:372", "message": "Checking START/END tiers", "data": {"start_tier": 3, "end_tier": 3}, "timestamp": 1770533417217}
+{"location": "analyze.py:394", "message": "Replacing END node", "data": {"old_desc": null, "new_tier": 3}, "timestamp": 1770533417218}
+{"location": "analyze.py:380", "message": "Replacing START node", "data": {"old_desc": null, "new_tier": 3}, "timestamp": 1770533417218}
+{"location": "analyze.py:417", "message": "Removed old START/END nodes", "data": {"removed_count": 2}, "timestamp": 1770533417218}
+{"location": "analyze.py:422", "message": "Added new START/END nodes", "data": {"added_count": 2}, "timestamp": 1770533417218}
+{"location": "analyze.py:440", "message": "Successfully replaced START/END nodes", "data": {"removed_count": 2, "added_count": 2, "start_node_desc": "TIER:3", "end_node_desc": "TIER:3"}, "timestamp": 1770533417218}
+{"location": "analyze.py:456", "message": "Completed START/END tier assignment, proceeding to create edges", "data": {}, "timestamp": 1770533417218}
+{"location": "analyze.py:473", "message": "Creating edges", "data": {"edge_count": 13}, "timestamp": 1770533417218}
+{"location": "analyze.py:485", "message": "Edges created, converting graph", "data": {}, "timestamp": 1770533417218}
+{"location": "analyze.py:496", "message": "Graph converted successfully", "data": {}, "timestamp": 1770533417219}
+{"location": "utils.py:10", "message": "Starting sanitize_graph", "data": {"node_count": 14, "edge_count": 15, "tool_count": 7}, "timestamp": 1770533417367}
+{"location": "utils.py:22", "message": "Sanitizing node description", "data": {"node_name": "query_business_data::db_agent", "node_type": "custom_tool"}, "timestamp": 1770533417367}
+{"location": "utils.py:22", "message": "Sanitizing node description", "data": {"node_name": "postgresql::testuser::tier_test2_db::business_data", "node_type": "db"}, "timestamp": 1770533417367}
+{"location": "utils.py:22", "message": "Sanitizing node description", "data": {"node_name": "gmail/fetch_emails::email_handler_agent", "node_type": "tool"}, "timestamp": 1770533417367}
+{"location": "utils.py:22", "message": "Sanitizing node description", "data": {"node_name": "read_config_file::email_handler_agent", "node_type": "custom_tool"}, "timestamp": 1770533417367}
+{"location": "utils.py:22", "message": "Sanitizing node description", "data": {"node_name": "send_notification_email::email_handler_agent", "node_type": "custom_tool"}, "timestamp": 1770533417367}
+{"location": "utils.py:22", "message": "Sanitizing node description", "data": {"node_name": "gmail/send_email::email_handler_agent", "node_type": "tool"}, "timestamp": 1770533417367}
+{"location": "utils.py:22", "message": "Sanitizing node description", "data": {"node_name": "FileWriterTool::email_handler_agent", "node_type": "tool"}, "timestamp": 1770533417367}
+{"location": "utils.py:22", "message": "Sanitizing node description", "data": {"node_name": "PGSearchTool::db_agent", "node_type": "tool"}, "timestamp": 1770533417367}
+{"location": "utils.py:22", "message": "Sanitizing node description", "data": {"node_name": "/Users/huyngo/Desktop/Research/agentic_attack_graph/examples/crewai/tier-test/tier_test2/tier_test2/src/tier_test2", "node_type": "folder"}, "timestamp": 1770533417367}

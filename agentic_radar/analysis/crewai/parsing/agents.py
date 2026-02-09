@@ -25,6 +25,7 @@ from agentic_radar.analysis.crewai.parsing.yaml_config import (
 from agentic_radar.analysis.crewai.tool_descriptions import (
     get_crewai_tools_descriptions,
 )
+from agentic_radar.analysis.crewai.attack_graph_generator_v2 import load_functional_labels
 from agentic_radar.analysis.utils import walk_python_files
 
 from .mcp import parse_mcp_params
@@ -48,6 +49,7 @@ class AgentsVisitor(ast.NodeVisitor):
         self.crew_base_mcps: Optional[list[CrewAIMCPServer]] = None
 
         self.crewai_tool_descriptions = get_crewai_tools_descriptions()
+        self.functional_label_mapping = load_functional_labels()  # Load functional labels
 
         self.yaml_config_paths: list[str] = []
         self.agents: dict[str, PartialCrewAIAgent] = {}
@@ -125,14 +127,22 @@ class AgentsVisitor(ast.NodeVisitor):
             if isinstance(node.func, ast.Name):
                 if node.func.id in self.known_tool_aliases:
                     description = self.crewai_tool_descriptions.get(node.func.id, "")
+                    functional_label = self._get_functional_label_for_predefined_tool(node.func.id)
                     return CrewAITool(
-                        name=node.func.id, custom=False, description=description
+                        name=node.func.id, 
+                        custom=False, 
+                        description=description,
+                        functional_label=functional_label
                     )
             elif isinstance(node.func, ast.Attribute):
                 if node.func.attr in self.known_tool_aliases:
                     description = self.crewai_tool_descriptions.get(node.func.attr, "")
+                    functional_label = self._get_functional_label_for_predefined_tool(node.func.attr)
                     return CrewAITool(
-                        name=node.func.attr, custom=False, description=description
+                        name=node.func.attr, 
+                        custom=False, 
+                        description=description,
+                        functional_label=functional_label
                     )
 
         return None

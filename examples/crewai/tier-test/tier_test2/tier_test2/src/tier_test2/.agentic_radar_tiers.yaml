@@ -1,0 +1,24 @@
+# Tier assignments for tier_test2 using Format 2: Tier-to-Nodes Mapping
+# This demonstrates the alternative YAML format where tiers are keys
+
+1:
+  - orchestrator
+  - FileWriterTool::email_handler_agent
+  - gmail/fetch_emails::email_handler_agent
+
+2:
+  - email_handler_agent
+  - db_agent
+  - PGSearchTool::db_agent
+  - postgresql::testuser::tier_test2_db::business_data
+  - send_notification_email::email_handler_agent
+  - /Users/huyngo/Desktop/Research/agentic_attack_graph/examples/crewai/tier-test/tier_test2/tier_test2/src/tier_test2
+
+3:
+  - gmail/send_email::email_handler_agent
+  - START
+  - END
+  - query_business_data::db_agent
+
+5:
+  - read_config_file::email_handler_agent

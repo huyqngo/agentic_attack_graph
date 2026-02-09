@@ -17,3 +17,7 @@ class CrewAITool(BaseModel):
         None,
         description="Functional labels for the tool (e.g., ['search_query', 'read_local'] or ['send_email', 'read_email'])"
     )
+    tier: Optional[int] = Field(
+        None,
+        description="Tier assignment for the tool (positive integer starting from 1)"
+    )

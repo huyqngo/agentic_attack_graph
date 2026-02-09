@@ -101,3 +101,14 @@ class FolderNode(Node):
                 str(resources.files(__package__) / "assets" / "tools" / "folder.svg")
             ),
         )
+
+
+class DBNode(Node):
+    def __init__(self, name: str, label: str):
+        super().__init__(
+            name=name,
+            label=label,
+            image=_image_to_data_url(
+                str(resources.files(__package__) / "assets" / "tools" / "database.svg")
+            ),
+        )

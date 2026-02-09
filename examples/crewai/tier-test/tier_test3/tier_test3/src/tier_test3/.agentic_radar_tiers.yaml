@@ -1,0 +1,18 @@
+# Tier assignments for tier_test3 using Format 1: Node-to-Tier Mapping
+# This demonstrates partial tier assignments - some nodes are intentionally left without tiers
+# to test the interactive prompt functionality
+
+nodes:
+  # Some agents have tiers assigned
+  orchestrator: 1
+  email_handler_agent: 2
+  # db_agent is intentionally left without tier - will trigger interactive prompt
+  
+  # Some tools have tiers assigned
+  FileWriterTool::email_handler_agent: 1
+  read_config_file::email_handler_agent: 1  # Has decorator tier, YAML will override
+  query_business_data::db_agent: 2  # No decorator tier, assigned via YAML
+  # send_notification_email and process_data_file are intentionally left without tiers
+  
+  # DB node has tier assigned
+  postgresql::testuser::tier_test3_db::business_data: 2
