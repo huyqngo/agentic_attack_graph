@@ -270,24 +270,6 @@ def analyze_and_generate_report(
                     filename = os.path.basename(layer_output_file)
                     layer_output_file = os.path.join("report/html", filename)
                 
-                # For PI1: Generate original graph (before deconstruction) to html2/json2
-                if attack_type.value == "PI1":
-                    # Generate original graph filename for html2
-                    original_layer_output_file = layer_output_file.replace("report/html", "report/html2")
-                    os.makedirs(os.path.dirname(original_layer_output_file), exist_ok=True)
-                    
-                    print(f"Generating {attack_type.value} original layer attack graph report...")
-                    generate(layer_graph_def, original_layer_output_file, is_attack_graph=True)
-                    print(f"✓ {attack_type.value} original layer attack graph report: {original_layer_output_file}")
-                    
-                    # Export original to BloodHound format if requested
-                    if export_bloodhound:
-                        # Generate JSON filename in report/json2/
-                        base_name = os.path.basename(original_layer_output_file).replace(".html", "_bloodhound.json")
-                        original_layer_bloodhound_file = os.path.join("report/json2", base_name)
-                        os.makedirs(os.path.dirname(original_layer_bloodhound_file), exist_ok=True)
-                        export_bloodhound_json(layer_graph_def, original_layer_bloodhound_file)
-                
                 # Deconstruct layer graph for all attack types
                 # Only deconstruct nodes that form a complete attack chain (vulnerable nodes)
                 vulnerable_layer_node_names = result.vulnerable_layer_node_names if result.vulnerable_layer_node_names else None
