@@ -114,6 +114,15 @@ def scan(
             envvar="AGENTIC_RADAR_EXPORT_BLOODHOUND",
         ),
     ] = False,
+    name: Annotated[
+        Optional[str],
+        typer.Option(
+            "--name",
+            "-n",
+            help="Project name for organizing reports. Creates report/{name}/html and report/{name}/json folders.",
+            envvar="AGENTIC_RADAR_REPORT_NAME",
+        ),
+    ] = None,
 ):
     if not os.path.isdir(input_directory):
         print(f"Input directory '{input_directory}' does not exist.")
@@ -142,6 +151,7 @@ def scan(
         harden_prompts=harden_prompts,
         export_graph_json=export_graph_json,
         export_bloodhound=export_bloodhound,
+        report_name=name,
     )
 
 
@@ -153,26 +163,33 @@ def analyze_and_generate_report(
     harden_prompts: bool,
     export_graph_json: bool = False,
     export_bloodhound: bool = False,
+    report_name: Optional[str] = None,
 ):
-    # Ensure report/html and report/json directories exist
-    html_dir = "report/html"
-    json_dir = "report/json"
-    
+    # Determine report directories: report/{name}/html and report/{name}/json
+    # Fallback to "default" when --name is not set
+    name = report_name if report_name else "default"
+    html_dir = os.path.join("report", name, "html")
+    json_dir = os.path.join("report", name, "json")
+
     if not os.path.exists(html_dir):
         os.makedirs(html_dir, exist_ok=True)
         print(f"Created report directory: {html_dir}")
     if not os.path.exists(json_dir):
         os.makedirs(json_dir, exist_ok=True)
         print(f"Created report directory: {json_dir}")
-    
-    # If output_file doesn't have a directory, prepend report/html/
+
+    # If output_file doesn't have a directory, prepend html_dir
     if not os.path.dirname(output_file):
-        output_file = os.path.join("report/html", output_file)
-    # If output_file has report/ but not report/html/, update it
-    elif output_file.startswith("report/") and not output_file.startswith("report/html/"):
-        # Extract filename
-        filename = os.path.basename(output_file)
-        output_file = os.path.join("report/html", filename)
+        output_file = os.path.join(html_dir, output_file)
+    # If output_file has report/ but not under html_dir, use just the filename
+    elif output_file.startswith("report/") and not output_file.startswith(html_dir):
+        # When default output pattern (report_*.html), use {name}.html for cleaner organization
+        basename = os.path.basename(output_file)
+        if basename.startswith("report_") and basename.endswith(".html"):
+            filename = f"{name}.html"
+        else:
+            filename = basename
+        output_file = os.path.join(html_dir, filename)
     
     print(f"Analyzing {input_directory} for {framework} graphs")
     # Get project root (current working directory)
@@ -264,11 +281,11 @@ def analyze_and_generate_report(
                     timestamp = datetime.datetime.fromtimestamp(
                         time.time()
                     ).strftime('%Y%m%d_%H%M%S')
-                    layer_output_file = os.path.join("report/html", f"layer_attack_graph_{attack_type.value}_{timestamp}.html")
-                # Ensure it's in the report/html directory
+                    layer_output_file = os.path.join(html_dir, f"layer_attack_graph_{attack_type.value}_{timestamp}.html")
+                # Ensure it's in the html directory
                 if not os.path.dirname(layer_output_file) or os.path.dirname(layer_output_file) == "report":
                     filename = os.path.basename(layer_output_file)
-                    layer_output_file = os.path.join("report/html", filename)
+                    layer_output_file = os.path.join(html_dir, filename)
                 
                 # Deconstruct layer graph for all attack types
                 # Only deconstruct nodes that form a complete attack chain (vulnerable nodes)
@@ -283,11 +300,11 @@ def analyze_and_generate_report(
                     timestamp = datetime.datetime.fromtimestamp(
                         time.time()
                     ).strftime('%Y%m%d_%H%M%S')
-                    vulnerable_output_file = os.path.join("report/html", f"vulnerable_subgraph_{attack_type.value}_{timestamp}.html")
-                # Ensure it's in the report/html directory
+                    vulnerable_output_file = os.path.join(html_dir, f"vulnerable_subgraph_{attack_type.value}_{timestamp}.html")
+                # Ensure it's in the html directory
                 if not os.path.dirname(vulnerable_output_file) or os.path.dirname(vulnerable_output_file) == "report":
                     filename = os.path.basename(vulnerable_output_file)
-                    vulnerable_output_file = os.path.join("report/html", filename)
+                    vulnerable_output_file = os.path.join(html_dir, filename)
                 
                 # Generate split/deconstructed layer attack graph report (for PI1 this is deconstructed, for others it's original)
                 print(f"Generating {attack_type.value} layer attack graph report...")
@@ -296,9 +313,8 @@ def analyze_and_generate_report(
                 
                 # Export to BloodHound format if requested
                 if export_bloodhound:
-                    # Generate JSON filename in report/json/
                     base_name = os.path.basename(layer_output_file).replace(".html", "_bloodhound.json")
-                    layer_bloodhound_file = os.path.join("report/json", base_name)
+                    layer_bloodhound_file = os.path.join(json_dir, base_name)
                     export_bloodhound_json(layer_graph_def, layer_bloodhound_file)
                 
                 print(f"Generating {attack_type.value} vulnerable subgraph report...")
@@ -307,9 +323,8 @@ def analyze_and_generate_report(
                 
                 # Export to BloodHound format if requested
                 if export_bloodhound:
-                    # Generate JSON filename in report/json/
                     base_name = os.path.basename(vulnerable_output_file).replace(".html", "_bloodhound.json")
-                    vulnerable_bloodhound_file = os.path.join("report/json", base_name)
+                    vulnerable_bloodhound_file = os.path.join(json_dir, base_name)
                     export_bloodhound_json(vulnerable_subgraph_def, vulnerable_bloodhound_file)
 
             else:
@@ -318,9 +333,8 @@ def analyze_and_generate_report(
     sanitize_graph(graph)
 
     if export_graph_json:
-        # Generate JSON filename in report/json/
         base_name = os.path.basename(output_file).replace(".html", ".json")
-        json_output_file = os.path.join("report/json", base_name)
+        json_output_file = os.path.join(json_dir, base_name)
         with open(json_output_file, "w") as f:
             f.write(graph.model_dump_json(indent=2))
         print(f"Graph exported to {json_output_file}")
@@ -363,9 +377,8 @@ def analyze_and_generate_report(
     
     # Export to BloodHound format if requested
     if export_bloodhound:
-        # Generate JSON filename in report/json/
         base_name = os.path.basename(output_file).replace(".html", "_workflow_bloodhound.json")
-        bloodhound_file = os.path.join("report/json", base_name)
+        bloodhound_file = os.path.join(json_dir, base_name)
         export_bloodhound_json(pydot_graph, bloodhound_file)
 
 
