@@ -20,6 +20,7 @@
       <a href="#dev-mode-">Dev Mode</a>
     </li>
     <li><a href="#usage">Usage</a></li>
+    <li><a href="#report-organization-with---name">Report Organization with --name</a></li>
     <li><a href="#custom-tool-functional-labeling">Custom Tool Functional Labeling</a></li>
     <li><a href="#node-tier-assignment">Node Tier Assignment</a></li>
     <li><a href="#bloodhound-setup">BloodHound Setup</a></li>
@@ -73,7 +74,7 @@ python -m agentic_radar.cli scan crewai -i /path/to/your/project
 python -m agentic_radar.cli scan crewai -i /Users/huyngo/Desktop/Research/echo_leak
 ```
 
-**Note:** Generated reports will be saved to the `report/html/` folder for HTML reports and `report/json/` folder for JSON exports (both are excluded from Git via `.gitignore`).
+**Note:** Generated reports are saved to `report/{name}/html/` and `report/{name}/json/` (or `report/default/` when `--name` is not specified). These folders are excluded from Git via `.gitignore`.
 
 ## Usage
 
@@ -92,10 +93,47 @@ python -m agentic_radar.cli scan [FRAMEWORK] -i [INPUT_DIRECTORY] -o [OUTPUT_FIL
 
 **Example:**
 ```sh
-python -m agentic_radar.cli scan crewai -i /Users/huyngo/Desktop/Research/echo_leak -o report/html/report.html
+python -m agentic_radar.cli scan crewai -i /Users/huyngo/Desktop/Research/echo_leak -o report.html --name echo_leak
 ```
 
 The generated report will include attack graphs specifically focused on Indirect Prompt Injection vulnerabilities.
+
+### Report Organization with --name
+
+Use the `--name` (or `-n`) option to organize reports into project-specific folders:
+
+```sh
+python -m agentic_radar.cli scan [FRAMEWORK] -i [INPUT_DIRECTORY] -o [OUTPUT_FILE] --name [PROJECT_NAME]
+```
+
+**Output structure:**
+- With `--name tier_test2`: Reports are saved to `report/tier_test2/html/` and `report/tier_test2/json/`
+- Without `--name`: Reports are saved to `report/default/html/` and `report/default/json/` (fallback)
+
+**Example:**
+```sh
+python -m agentic_radar.cli scan crewai \
+  -i examples/crewai/tier-test/tier_test2/tier_test2/src/tier_test2 \
+  -o tier_test2.html \
+  --name tier_test2 \
+  --export-bloodhound
+```
+
+This creates:
+```
+report/tier_test2/
+  html/
+    tier_test2.html
+    tier_test2_layer_attack_graph_PI1.html
+    tier_test2_vulnerable_subgraph_PI1.html
+    ...
+  json/
+    tier_test2_workflow_bloodhound.json
+    tier_test2_layer_attack_graph_PI1_bloodhound.json
+    ...
+```
+
+**Environment variable:** `AGENTIC_RADAR_REPORT_NAME` can be set instead of using `--name`.
 
 ### Export to BloodHound Open Graph Format
 
@@ -107,13 +145,13 @@ python -m agentic_radar.cli scan [FRAMEWORK] -i [INPUT_DIRECTORY] -o [OUTPUT_FIL
 
 **Example:**
 ```sh
-python -m agentic_radar.cli scan crewai -i /Users/huyngo/Desktop/Research/echo_leak -o report/html/report.html --export-bloodhound
+python -m agentic_radar.cli scan crewai -i /Users/huyngo/Desktop/Research/echo_leak -o report.html --name echo_leak --export-bloodhound
 ```
 
-When the `--export-bloodhound` flag is used, JSON files will be generated in the `report/json/` directory:
-- Workflow graph: `report/json/report_{timestamp}_workflow_bloodhound.json`
-- Layer attack graphs: `report/json/report_{timestamp}_layer_attack_graph_{PI1|PI2|PI3}_bloodhound.json`
-- Vulnerable subgraphs: `report/json/report_{timestamp}_vulnerable_subgraph_{PI1|PI2|PI3}_bloodhound.json`
+When the `--export-bloodhound` flag is used, JSON files are generated in `report/{name}/json/` (or `report/default/json/`):
+- Workflow graph: `{name}_workflow_bloodhound.json`
+- Layer attack graphs: `{name}_layer_attack_graph_{PI1|PI2|PI3}_bloodhound.json`
+- Vulnerable subgraphs: `{name}_vulnerable_subgraph_{PI1|PI2|PI3}_bloodhound.json`
 
 These JSON files can be imported into BloodHound for visualization and analysis.
 
